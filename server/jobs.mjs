@@ -6,6 +6,7 @@ import path from 'node:path'
 import { z } from 'zod'
 const shape = z.object({
   name: z.string().trim().max(100).default(''),
+  batch: z.string().uuid().optional(),
   type: z.enum(['white', 'scene', 'feature', 'grid']),
   mode: z.enum(['auto', 'keep']).default('auto'),
   scene: z.enum(['studio', 'forest']).default('studio'),

@@ -41,7 +41,10 @@ export async function snapshot(dir = directory) {
   }
   const output = new DatabaseSync(target)
   try {
-    output.exec('PRAGMA journal_mode=DELETE; DELETE FROM sessions; VACUUM;')
+    output.exec('PRAGMA journal_mode=DELETE; DELETE FROM sessions;')
+    if (output.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='invites'").get())
+      output.exec('DELETE FROM invites; DELETE FROM vouchers WHERE used_at IS NULL;')
+    output.exec('VACUUM;')
     check(output)
   } finally {
     output.close()

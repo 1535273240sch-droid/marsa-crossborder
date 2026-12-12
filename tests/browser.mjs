@@ -178,7 +178,18 @@ await harness(async ({ ctx, base, page: p, app, shot, errors, worker }) => {
   done('F4 all layouts, copy confirmation, image history, preview and download')
   await nav('hot')
   await switchLang('rtl')
-  const mainPages = ['hot', 'supply', 'library', 'cost', 'shipping', 'studio', 'logs', 'settings']
+  const mainPages = [
+    'hot',
+    'supply',
+    'library',
+    'cost',
+    'shipping',
+    'studio',
+    'team',
+    'stores',
+    'logs',
+    'settings',
+  ]
   const audit = []
   for (const lang of ['ar', 'zh']) {
     if (lang === 'zh') await switchLang('ltr')
@@ -215,7 +226,7 @@ await harness(async ({ ctx, base, page: p, app, shot, errors, worker }) => {
     assert.equal(r.crushed.length, 0, JSON.stringify(r))
     assert.deepEqual(r.clipped, [], JSON.stringify(r))
   }
-  done('F7 all 8 pages in both languages at 4 viewport widths')
+  done('F7 all 10 pages in both languages at 4 viewport widths')
   const popup = await ctx.newPage()
   await popup.goto(base + '/popup.html')
   await popup.locator('.popup').waitFor()

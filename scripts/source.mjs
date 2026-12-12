@@ -17,6 +17,10 @@ function add(file) {
   }
 }
 for (const entry of [
+  'deploy',
+  '.github',
+  'CONTRIBUTING.md',
+  'qa/cloud-tests.txt',
   'src',
   'server',
   'tests',
@@ -26,10 +30,14 @@ for (const entry of [
   'assets',
   'docs',
   'README.md',
+  'CHANGELOG.md',
+  'reference',
+  '.gitattributes',
   'package.json',
   'package-lock.json',
   'config.example.json',
   '启动泊岸.cmd',
+  '启动集成沙箱.cmd',
   '停止泊岸.cmd',
   '备份数据.cmd',
   '.gitignore',

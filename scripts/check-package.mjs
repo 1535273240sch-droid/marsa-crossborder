@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { unzipSync } from 'fflate'
 import { transport } from '../src/transport.mjs'
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-验收-'))
-let child
+let child, lab
 try {
   const sums = fs.readFileSync('release/SHA256SUMS.txt', 'utf8').trim().split('\n')
   let cwd
@@ -35,7 +35,8 @@ try {
   const running = await fetch(url + '/health').catch(() => null)
   assert.ok(!running, 'Stop other test server before verifying')
   const env = { ...process.env }
-  for (const k of ['NODE_PATH', 'MARSA_DATA', 'MARSA_CONFIG']) delete env[k]
+  for (const k of ['NODE_PATH', 'MARSA_DATA', 'MARSA_CONFIG', 'MARSA_PUBLIC_ORIGIN', 'MARSA_SIGNUP_CODE'])
+    delete env[k]
   const node = path.join(cwd, 'runtime', 'node.exe')
   child = spawn(node, ['--no-warnings', 'scripts/launcher.mjs', '--no-open'], {
     cwd,
@@ -53,6 +54,17 @@ try {
   const call = (action, data) => request(action, data, token)
   await call('examples')
   assert.equal((await call('state')).products.length, 8)
+  const team = await call('team', { op: 'create', title: 'Package verification' })
+  const voucherOutput = execFileSync(node, ['--no-warnings', 'scripts/voucher.mjs', '7'], {
+    cwd,
+    env,
+    windowsHide: true,
+    encoding: 'utf8',
+  })
+  const code = voucherOutput.trim().split(/\s+/).at(-1)
+  await call('team', { op: 'redeem', team, code })
+  assert.equal((await call('state')).plan.tier, 'business')
+  console.log('PASS portable entitlement issuance, encrypted redemption and team limits')
   const { id } = await call('image', {
     type: 'feature',
     text: '测试商品',
@@ -76,10 +88,40 @@ try {
   execFileSync(node, ['--no-warnings', 'scripts/lifecycle.mjs'], { cwd, env, windowsHide: true })
   assert.ok(!fs.existsSync(path.join(cwd, 'data', 'instance.id')))
   console.log('PASS directory-specific stop request')
+  const labBase = 'http://127.0.0.1:47823'
+  assert.ok(!(await fetch(labBase + '/health').catch(() => null)), 'Sandbox port occupied')
+  lab = spawn(node, ['--no-warnings', 'scripts/sandbox.mjs'], {
+    cwd,
+    env,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  lab.stderr.pipe(process.stderr)
+  for (let i = 0; i < 100; i++) {
+    if ((await fetch(labBase + '/health').catch(() => null))?.ok) break
+    await delay(100)
+  }
+  const sandbox = transport(labBase, { pin: () => {} })
+  const labsession = await sandbox('register', { email: 'sandbox@qa.test', password: 'sandbox-qa-test' })
+  const state = await sandbox('state', {}, labsession.token)
+  assert.ok(
+    state.cfg.sandbox &&
+      state.cfg.erp &&
+      state.cfg.exchange &&
+      state.cfg.warehouse &&
+      state.cfg.hot &&
+      state.cfg.supply,
+  )
+  assert.equal(state.team, null)
+  assert.equal((await sandbox('quote', { from: 'CNY', to: 'SAR' }, labsession.token)).provider, 'SANDBOX')
+  console.log('PASS isolated integration sandbox and embedded gateway')
+  lab.kill()
+  await Promise.race([new Promise((resolve) => lab.once('exit', resolve)), delay(2000)])
   console.log(
     'PASS Windows ZIP in isolated Chinese path, portable runtime, encrypted RPC, samples, ONNX, rendering, static files and backup',
   )
 } finally {
+  if (lab && lab.exitCode === null && !lab.killed) lab.kill()
   if (child && child.exitCode === null) {
     await Promise.race([new Promise((resolve) => child.once('exit', resolve)), delay(1000)])
     if (child.exitCode === null) child.kill()

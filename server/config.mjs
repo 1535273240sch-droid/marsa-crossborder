@@ -3,7 +3,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 export const root = fileURLToPath(new URL('../', import.meta.url))
 export const directory = process.env.MARSA_DATA || path.join(root, 'data')
-export function readConfig(file = process.env.MARSA_CONFIG || path.join(root, 'config.local.json')) {
+export function readConfig(
+  file = process.env.MARSA_CONFIG || path.join(root, 'config.local.json'),
+  { isolated = false } = {},
+) {
   const input = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '')) : {}
   const cfg = {
     admin: input.admin?.toLowerCase() || null,
@@ -21,7 +24,18 @@ export function readConfig(file = process.env.MARSA_CONFIG || path.join(root, 'c
     if (!Number.isInteger(cfg[key]) || cfg[key] < min || cfg[key] > max)
       throw Error('Invalid option ' + key)
   }
-  for (const name of ['warehouse', 'hot', 'supply', 'exchange']) {
+  if (process.env.MARSA_PUBLIC_ORIGIN && !isolated) {
+    const origin = new URL(process.env.MARSA_PUBLIC_ORIGIN)
+    if (
+      origin.protocol !== 'https:' ||
+      origin.origin !== process.env.MARSA_PUBLIC_ORIGIN ||
+      !(process.env.MARSA_SIGNUP_CODE?.length >= 20)
+    )
+      throw Error('Invalid HTTPS origin or missing signup code')
+    cfg.publicOrigin = origin.origin
+    cfg.signup = process.env.MARSA_SIGNUP_CODE
+  }
+  for (const name of ['warehouse', 'hot', 'supply', 'exchange', 'erp']) {
     const obj = input[name]
     if (!obj?.url) continue
     const u = new URL(obj.url)
@@ -45,6 +59,9 @@ export function capabilities(cfg) {
     hot: !!cfg.hot,
     supply: !!cfg.supply,
     exchange: !!cfg.exchange,
+    sandbox: !!cfg.sandbox,
+    erp: !!cfg.erp,
+    hosted: !!cfg.publicOrigin,
     interval: cfg.interval,
     batchLimit: cfg.batchLimit,
     ttl: cfg.ttl,

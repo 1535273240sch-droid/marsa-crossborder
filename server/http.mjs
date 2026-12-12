@@ -39,6 +39,7 @@ export async function start({
   const { importPKCS8 } = await import('jose')
   const pk = await importPKCS8(key, 'RSA-OAEP-256')
   const replay = new Map()
+  const bursts = new Map()
   let service, store
   const server = createServer(async (req, res) => {
     const end = (status, body = '', type = 'text/plain') => {
@@ -48,8 +49,12 @@ export async function start({
     const host = '127.0.0.1:' + server.address().port
     const origin = req.headers.origin
     if (
-      req.headers.host !== host ||
-      (origin && origin !== 'http://' + host && !/^chrome-extension:\/\/[a-p]{32}$/.test(origin))
+      (req.headers.host !== host &&
+        (!config.publicOrigin || req.headers.host !== new URL(config.publicOrigin).host)) ||
+      (origin &&
+        origin !== 'http://' + host &&
+        origin !== config.publicOrigin &&
+        !/^chrome-extension:\/\/[a-p]{32}$/.test(origin))
     )
       return end(403)
     if (origin) {
@@ -66,7 +71,21 @@ export async function start({
     )
     if (req.method === 'OPTIONS') return end(204)
     if (req.method === 'GET' && req.url === '/key') return end(200, spki)
-    if (req.method === 'GET' && req.url === '/health') return end(200, 'Marsa/1')
+    if (req.method === 'GET' && req.url === '/health')
+      return end(200, config.sandbox ? 'Marsa/2 sandbox' : 'Marsa/2')
+    if (config.publicOrigin) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000')
+      if (req.method === 'POST') {
+        const ip = String(req.headers['x-real-ip'] || req.socket.remoteAddress).slice(0, 64)
+        const item = bursts.get(ip) || { at: Date.now(), n: 0 }
+        if (Date.now() - item.at > 60000) {
+          item.at = Date.now()
+          item.n = 0
+        }
+        bursts.set(ip, item)
+        if (++item.n > 240) return end(429)
+      }
+    }
     if (req.method === 'GET') {
       const name = req.url === '/' ? 'index.html' : req.url.slice(1).split('?')[0]
       const type = mime[path.extname(name)]
@@ -123,6 +142,7 @@ export async function start({
   }
   const tick = () => {
     for (const [k, v] of replay) if (v < Date.now()) replay.delete(k)
+    for (const [k, v] of bursts) if (Date.now() - v.at > 60000) bursts.delete(k)
     if (schedule) service.poll().catch(() => console.error('Feed refresh interrupted'))
   }
   const timer = setInterval(tick, 60000)

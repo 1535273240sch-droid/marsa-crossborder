@@ -30,7 +30,7 @@ try {
   if (e.code === 'EADDRINUSE') {
     try {
       const response = await fetch(url + 'health', { signal: AbortSignal.timeout(2500), redirect: 'error' })
-      if (response.ok && (await response.text()) === 'Marsa/1') {
+      if (response.ok && (await response.text()) === 'Marsa/2') {
         console.log('泊岸本地服务已在运行。 ' + url)
         open()
         process.exit(0)

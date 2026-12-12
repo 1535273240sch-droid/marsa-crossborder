@@ -11,7 +11,7 @@ import {
   UserRound,
   TestTubeDiagonal,
 } from 'lucide-react'
-import { api } from '../client.mjs'
+import { api, serviceUrl } from '../client.mjs'
 import { shipmentErrors } from '../domain.mjs'
 import {
   useApp,
@@ -166,12 +166,7 @@ export function Settings() {
               {t(sample ? 'clearExamples' : 'loadExamples')}
             </Button>
             <div className="row wrap spread">
-              <a
-                className="link"
-                href="http://127.0.0.1:47821/sample.html"
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a className="link" href={serviceUrl + '/sample.html'} target="_blank" rel="noreferrer">
                 {t('samplePage')}
               </a>
               <a className="link" href="guide.html" target="_blank" rel="noreferrer">
@@ -185,7 +180,7 @@ export function Settings() {
             <Cloud />
             {t('connectors')}
           </h2>
-          {['warehouse', 'hot', 'supply', 'exchange'].map((k) => (
+          {['warehouse', 'hot', 'supply', 'exchange', 'erp'].map((k) => (
             <Pair key={k} label={t(k)}>
               <Tag tone={cfg[k] ? 'ok' : ''}>
                 {t(cfg[k] ? 'configured' : k === 'warehouse' ? 'local' : 'notConfigured')}

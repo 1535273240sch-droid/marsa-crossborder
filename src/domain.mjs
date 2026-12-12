@@ -40,6 +40,12 @@ export function numberOrNull(n) {
   if (typeof n !== 'string' || !/^\d{1,12}(?:\.\d{1,10})?$/.test(n.trim())) return null
   return Number(n)
 }
+export function unitForQuantity(product, qty) {
+  const quantity = numberOrNull(qty)
+  if (!product?.tiers?.length) return product?.price ?? null
+  if (!Number.isInteger(quantity) || quantity < 1) return null
+  return product.tiers.findLast((step) => quantity >= step.min)?.price ?? null
+}
 export const starting = {
   name: '',
   price: '',

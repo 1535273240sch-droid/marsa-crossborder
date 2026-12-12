@@ -1,7 +1,8 @@
 import { transport } from './transport.mjs'
 export const isExtension = !!globalThis.chrome?.runtime?.id
 export const popup = isExtension && location.pathname.endsWith('/popup.html')
-export const serviceUrl = 'http://127.0.0.1:47821'
+export const serviceUrl = isExtension ? __MARSA_ORIGIN__ || 'http://127.0.0.1:47821' : location.origin
+export const hosted = serviceUrl.startsWith('https://')
 async function store(key, value, persistent = false) {
   if (isExtension) {
     const area = persistent ? chrome.storage.local : chrome.storage.session
@@ -14,8 +15,9 @@ async function store(key, value, persistent = false) {
   if (value === null) area.removeItem(key)
   else area.setItem(key, value)
 }
-export const token = (v) => store('marsa', v)
-export const pin = (v) => store('publicKey', v, true)
+export const tokenKey = hosted ? 'marsa:' + serviceUrl : 'marsa'
+export const token = (v) => store(tokenKey, v)
+export const pin = (v) => store(hosted ? 'publicKey:' + serviceUrl : 'publicKey', v, true)
 export const language = (v) => store('language', v, true)
 const rpc = transport(serviceUrl, { pin })
 export async function api(action, data) {

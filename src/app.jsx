@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
+  Users,
+  Store,
   Compass,
   Layers,
   Package,
@@ -31,7 +33,7 @@ import {
   IconBtn,
   CheckBox,
 } from './ui/base.jsx'
-import { api, token, language, pin, isExtension, popup } from './client.mjs'
+import { api, token, language, pin, isExtension, popup, hosted, serviceUrl, tokenKey } from './client.mjs'
 import { locale } from './i18n.mjs'
 import Catalog, { eligible } from './ui/Catalog.jsx'
 import CalculatorView from './ui/Calculator.jsx'
@@ -40,9 +42,12 @@ import Studio from './ui/Studio.jsx'
 import Popup from './ui/Popup.jsx'
 import './style.css'
 import './screens.css'
+import { Team, Stores } from './ui/Workspace.jsx'
+import './workspace.css'
 const groups = [
   ['catalog', ['hot', Compass], ['supply', Layers], ['library', Package]],
   ['tools', ['cost', Calculator], ['shipping', Truck], ['studio', Images]],
+  ['businessTools', ['team', Users], ['stores', Store]],
   ['system', ['logs', ScrollText], ['settings', Settings]],
 ]
 const pages = groups.flatMap((g) => g.slice(1).map((i) => i[0]))
@@ -53,6 +58,7 @@ function hashPage() {
 function Login({ reload }) {
   const { lang, t, run } = useApp()
   const [mode, change] = useState('login')
+  const [signup, setSignup] = useState('')
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
     [recovery, setCode] = useState('')
@@ -75,7 +81,13 @@ function Login({ reload }) {
     alert('')
     set(true)
     try {
-      const result = await api(mode, { email, password, lang, recovery })
+      const result = await api(mode, {
+        email,
+        password,
+        lang,
+        recovery,
+        signup: mode === 'register' ? signup : undefined,
+      })
       await token(result.token)
       setPassword('')
       if (result.recoveryCode) {
@@ -146,6 +158,17 @@ function Login({ reload }) {
                 maxLength={180}
                 required
               />
+              {hosted && <small dir="ltr">{serviceUrl}</small>}
+              {hosted && mode === 'register' && (
+                <Input
+                  label={t('signupCode')}
+                  type="password"
+                  autoComplete="off"
+                  value={signup}
+                  onChange={setSignup}
+                  required
+                />
+              )}
               {mode === 'recover' && (
                 <Input label={t('recovery')} dir="ltr" value={recovery} onChange={setCode} required />
               )}
@@ -255,16 +278,25 @@ function Shell({ page, payload, logout }) {
       <main className="main">
         <header className="topbar">
           <IconBtn className="menu-btn" label={t('expand')} icon={Menu} onClick={() => show(true)} />
-          <div className="context">{t('tag')}</div>
+          <div className="context">
+            {cfg.sandbox
+              ? t('lab')
+              : hosted
+                ? t('cloudLabel') + ' · ' + new URL(serviceUrl).host
+                : t('tag')}
+          </div>
           <div className="grow" />
           <button className="environment" title={t('online')} onClick={() => go('settings')}>
             <i />
-            {t(cfg.warehouse ? 'remote' : 'local')}
+            {t(cfg.sandbox ? 'lab' : cfg.warehouse ? 'remote' : 'local')}
           </button>
           <span className="divider" />
           <SwitchLang />
         </header>
-        <div className="workspace" key={page}>
+        <div
+          className="workspace"
+          key={page + ':' + state.user.id + ':' + (page === 'team' ? state.team?.id || 'new' : '')}
+        >
           {['hot', 'supply', 'library'].includes(page) ? (
             <Catalog page={page} />
           ) : page === 'cost' ? (
@@ -273,6 +305,10 @@ function Shell({ page, payload, logout }) {
             <Shipping />
           ) : page === 'studio' ? (
             <Studio product={payload} />
+          ) : page === 'team' ? (
+            <Team />
+          ) : page === 'stores' ? (
+            <Stores />
           ) : page === 'logs' ? (
             <Logs />
           ) : (
@@ -292,7 +328,7 @@ function App() {
   const [page, setPage] = useState(hashPage),
     [payload, pass] = useState(null)
   const latest = useRef(0)
-  const loc = locale(lang)
+  const loc = locale(lang, hosted)
   const { t } = loc
   function clear() {
     setState(null)
@@ -324,7 +360,7 @@ function App() {
       notify({ msg: t('unauthorized'), error: true })
     }
     const sync = (changes, area) => {
-      if (area === 'session' && changes.marsa?.oldValue) location.reload()
+      if (area === 'session' && changes[tokenKey]?.oldValue) location.reload()
     }
     window.addEventListener('popstate', update)
     window.addEventListener('expired', expired)
@@ -360,13 +396,13 @@ function App() {
           if (e.code !== 'unauthorized') setOffline(e.code)
         })
     }
-    const timer = setInterval(refresh, working ? 900 : 45000)
+    const timer = setInterval(refresh, working ? 900 : page === 'team' ? 12000 : 45000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [working, state?.user.id])
+  }, [working, state?.user.id, page])
   useEffect(() => {
     if (!toast) return
     const timeout = setTimeout(() => notify(null), 4200)

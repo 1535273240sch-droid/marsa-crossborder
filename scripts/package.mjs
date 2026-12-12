@@ -3,6 +3,8 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { zipSync } from 'fflate'
 import './build.mjs'
+if (process.env.MARSA_BUILD_DIR || process.env.MARSA_EXTENSION_ORIGIN)
+  throw Error('Clear cloud build settings before creating a local package')
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
 if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.node.split('.')[0] !== '24')
   throw Error('Build on Windows x64 using Node.js 24')
@@ -42,7 +44,7 @@ const runtime = [
   'zod',
 ]
 let licenses = ''
-for (const p of [...runtime, 'react', 'react-dom', 'lucide-react', 'scheduler']) {
+for (const p of [...runtime, 'react', 'react-dom', 'lucide-react', 'scheduler', 'fflate']) {
   const folder = 'node_modules/' + p
   const meta = JSON.parse(fs.readFileSync(folder + '/package.json', 'utf8'))
   const license = fs.readdirSync(folder).find((f) => /^licen[cs]e/i.test(f))
@@ -63,13 +65,17 @@ const lines = [writeZip('Marsa-Extension-' + version + '.zip', ext)]
 const files = {}
 for (const dir of ['dist', 'server', 'assets', 'models', 'docs']) collect(dir, dir + '/', () => true, files)
 for (const file of [
+  'CHANGELOG.md',
   'config.example.json',
   'package.json',
   'src/domain.mjs',
   'scripts/backup.mjs',
+  'scripts/voucher.mjs',
+  'scripts/sandbox.mjs',
   'scripts/launcher.mjs',
   'scripts/lifecycle.mjs',
   '启动泊岸.cmd',
+  '启动集成沙箱.cmd',
   '备份数据.cmd',
   '停止泊岸.cmd',
   'README.md',
@@ -78,6 +84,28 @@ for (const file of [
   files[file] = file.endsWith('.cmd')
     ? Buffer.from(fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n'))
     : fs.readFileSync(file)
+}
+// Developer-only paths in portable Markdown point to the matching public source tag.
+for (const [file, bytes] of Object.entries(files)) {
+  if (!file.endsWith('.md')) continue
+  files[file] = Buffer.from(
+    bytes.toString('utf8').replace(/\]\(([^)\n]+)\)/g, (whole, target) => {
+      if (/^(?:https?:|#)/.test(target)) return whole
+      const key = path.posix.normalize(path.posix.join(path.posix.dirname(file), target))
+      if (files[key] || Object.keys(files).some((k) => k.startsWith(key.replace(/\/$/, '') + '/')))
+        return whole
+      return (
+        '](' +
+        'https://github.com/1535273240sch-droid/marsa-crossborder/' +
+        (key.endsWith('/') ? 'tree/' : 'blob/') +
+        'v' +
+        version +
+        '/' +
+        key +
+        ')'
+      )
+    }),
+  )
 }
 files['runtime/node.exe'] = fs.readFileSync(process.execPath)
 for (const p of runtime) {

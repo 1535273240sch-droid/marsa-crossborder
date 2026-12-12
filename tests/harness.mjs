@@ -15,7 +15,7 @@ export async function harness(run) {
   const app = await start({
     dir: path.join(temp, 'data'),
     schedule: false,
-    config: readConfig('config.example.json'),
+    config: readConfig('config.example.json', { isolated: true }),
   })
   const errors = []
   let ctx, page

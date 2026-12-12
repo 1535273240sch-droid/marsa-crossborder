@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import Retouch from './Retouch.jsx'
 import { api } from '../client.mjs'
+import { BatchTools } from './BatchTools.jsx'
 import {
   useApp,
   Page,
@@ -211,7 +212,7 @@ export default function Studio({ product }) {
     }
   }
   return (
-    <Page title={t('studio')} subtitle={t('localRender')}>
+    <Page title={t('studio')} subtitle={t('localRender')} actions={<BatchTools read={read} options={v} />}>
       <div className="studio-layout">
         <div className="panel stack">
           <Tabs

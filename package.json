@@ -1,7 +1,7 @@
 {
   "name": "marsa-local",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -10,8 +10,11 @@
     "build": "node scripts/build.mjs",
     "start": "node --no-warnings server/index.mjs",
     "test": "node --no-warnings --test --test-concurrency=1 tests/*.test.mjs",
-    "e2e": "node --no-warnings tests/browser.mjs",
+    "e2e": "node --no-warnings tests/browser.mjs && node --no-warnings tests/workspace-browser.mjs",
     "pack": "node scripts/package.mjs",
+    "test:cloud": "node --no-warnings scripts/check-cloud.mjs",
+    "sandbox": "node --no-warnings scripts/sandbox.mjs",
+    "voucher": "node --no-warnings scripts/voucher.mjs",
     "backup": "node --no-warnings scripts/backup.mjs"
   },
   "dependencies": {

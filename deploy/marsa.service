@@ -1,0 +1,21 @@
+[Unit]
+Description=Marsa team service
+After=network-online.target
+
+[Service]
+User=marsa
+WorkingDirectory=/opt/marsa
+EnvironmentFile=/etc/marsa.env
+Environment=MARSA_DATA=/var/lib/marsa
+StateDirectory=marsa
+UMask=0077
+ExecStart=/usr/bin/node --no-warnings server/index.mjs
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/marsa
+
+[Install]
+WantedBy=multi-user.target

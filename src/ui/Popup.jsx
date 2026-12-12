@@ -230,6 +230,9 @@ function Capture() {
               <small>{t('bulkHint')}</small>
             </>
           )}
+          {(!!p.gallery?.length || !!p.tiers?.length) && (
+            <small>{t('detectedDetails', { n: p.gallery.length, m: p.tiers.length })}</small>
+          )}
           {p.manual && (
             <>
               <div className="grid two">

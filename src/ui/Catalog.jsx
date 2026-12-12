@@ -174,6 +174,33 @@ function Detail({ p, close }) {
             <Pair label={t('sourceTime')}>{date(p.sourceTime)}</Pair>
             <Pair label={t('moq')}>{num(p.moq)}</Pair>
             <Pair label={t('spec')}>{productSpec(p, lang)}</Pair>
+            {!!p.tiers?.length && (
+              <Pair label={t('tierPrices')}>
+                <div>
+                  {p.tiers.map((x) => (
+                    <div key={x.min}>
+                      {num(x.min)}+ · {num(x.price, 4)} {p.currency}
+                    </div>
+                  ))}
+                </div>
+              </Pair>
+            )}
+            {!!p.gallery?.length && (
+              <div className="row wrap">
+                {p.gallery.map((url) => (
+                  <a href={url} key={url} target="_blank" rel="noreferrer">
+                    <img
+                      width="48"
+                      height="48"
+                      style={{ objectFit: 'cover' }}
+                      referrerPolicy="no-referrer"
+                      alt={p.name}
+                      src={url}
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
             <Pair label={t('brandField')}>
               {p.brand === '' ? t('noBrand') : p.sample && p.brand ? t('sampleBrand') : p.brand}
             </Pair>

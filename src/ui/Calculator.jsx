@@ -28,12 +28,13 @@ import {
 import { api } from '../client.mjs'
 import { calculate, starting, currencies, convert, lengthUnits, massUnits } from '../domain.mjs'
 import { prodName } from './Catalog.jsx'
+import { unitForQuantity } from '../domain.mjs'
 function initial(product, lang) {
   return product
     ? {
         ...starting,
-        price: product.price ?? '',
-        qty: product.moq ?? 1,
+        price: unitForQuantity(product, product.moq ?? product.tiers?.[0]?.min ?? 1) ?? '',
+        qty: product.moq ?? product.tiers?.[0]?.min ?? 1,
         from: product.currency || 'CNY',
         name: prodName(product, lang),
         productId: product.id,
@@ -50,11 +51,14 @@ export default function Calculator({ product }) {
     [history, show] = useState(false),
     [busy, setBusy] = useState(false),
     [fetching, setFetch] = useState(false)
+  const linked = state.products.find((p) => p.id === v.productId)
   const result = calculate(v)
   const valid = !Object.keys(result.errors).length
   const same = v.from === v.to
   const setOne = (key, value) => {
     const extra = {}
+    if (key === 'qty' && linked?.tiers?.length && linked.currency === v.from)
+      extra.price = unitForQuantity(linked, value) ?? ''
     if (key === 'lengthUnit')
       for (const k of ['length', 'width', 'height'])
         extra[k] = convert(v[k], v.lengthUnit, value, lengthUnits)
@@ -86,11 +90,15 @@ export default function Calculator({ product }) {
     attempted(false)
     show(false)
   }
-  async function quote() {
+  async function quote(daily = false) {
     const { from, to } = v
     setFetch(true)
     try {
-      const { rate, rateSource, rateTime, provider } = await api('quote', { from, to })
+      const { rate, rateSource, rateTime, provider } = await api('quote', {
+        from,
+        to,
+        daily: daily === true,
+      })
       set((prev) =>
         prev.from === from && prev.to === to ? { ...prev, rate, rateSource, rateTime, provider } : prev,
       )
@@ -153,6 +161,12 @@ export default function Calculator({ product }) {
               {input('price', v.from)}
               {input('qty')}
             </div>
+            {!!linked?.tiers?.length && (
+              <small>
+                {t('tierPrices')} ·{' '}
+                {linked.tiers.map((x) => num(x.min) + '+ ' + money(x.price, linked.currency)).join(' / ')}
+              </small>
+            )}
             <div className="grid three">
               <Select {...bind('lengthUnit')} items={Object.keys(lengthUnits)} />
               <Select {...bind('weightUnit')} items={Object.keys(massUnits)} />
@@ -204,6 +218,21 @@ export default function Calculator({ product }) {
                 {t('source')} · {same ? t('equal') : v.provider || t('manual')}{' '}
                 {!same && v.rateTime && ' · ' + date(v.rateTime)}
               </small>
+              {!same && (
+                <div className="stack compact">
+                  <Button icon={RefreshCw} busy={fetching} onClick={() => run(() => quote(true))}>
+                    {t('dailyRate')}
+                  </Button>
+                  <a
+                    className="guide-link"
+                    href="https://www.exchangerate-api.com"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Rates By Exchange Rate API
+                  </a>
+                </div>
+              )}
               {state.cfg.exchange && !same && (
                 <Button icon={RefreshCw} busy={fetching} onClick={() => run(quote)}>
                   {t('getRate')}

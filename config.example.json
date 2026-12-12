@@ -4,6 +4,7 @@
   "ttl": 24,
   "timeout": 12000,
   "admin": "",
+  "erp": { "url": "", "tokenEnv": "MARSA_ERP_TOKEN" },
   "warehouse": { "url": "", "tokenEnv": "MARSA_WAREHOUSE_TOKEN" },
   "hot": { "url": "", "tokenEnv": "MARSA_FEED_TOKEN" },
   "supply": { "url": "", "tokenEnv": "MARSA_SUPPLY_TOKEN" },

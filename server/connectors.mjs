@@ -233,7 +233,7 @@ export function eligible(p, prefs) {
 }
 export function makeCatalog(s, cfg) {
   const running = new Map()
-  function ingest(owner, items, channel = 'manual') {
+  function ingest(owner, items, channel = 'manual', withinTransaction = false) {
     strict(Array.isArray(items) && items.length <= 200, 'invalidCSV')
     const isFeed = ['hot', 'supply'].includes(channel)
     const sample = channel === 'sample'
@@ -241,7 +241,8 @@ export function makeCatalog(s, cfg) {
     let inserted = 0,
       updated = 0,
       notified = 0
-    s.transaction(() => {
+    const commit = withinTransaction ? (fn) => fn() : s.transaction
+    commit(() => {
       for (const [index, row] of items.entries()) {
         const bad = () => fail(isFeed ? 'badResponse' : 'invalidRow', { row: index + 1 })
         if (!row || typeof row !== 'object') bad()
@@ -296,8 +297,46 @@ export function makeCatalog(s, cfg) {
           continue
         }
         if (old && Date.parse(sourceTime) < Date.parse(old.sourceTime)) continue
+        let inputTiers = row.tiers
+        if (typeof inputTiers === 'string' && inputTiers) {
+          try {
+            inputTiers = JSON.parse(inputTiers)
+          } catch {
+            bad()
+          }
+        }
+        const tiers = []
+        if (inputTiers) {
+          if (!Array.isArray(inputTiers) || inputTiers.length > 12) bad()
+          for (const part of inputTiers) {
+            const min = numberOrNull(part?.min),
+              cost = numberOrNull(part?.price)
+            if (
+              !currency ||
+              !Number.isInteger(min) ||
+              min < 1 ||
+              min > 1e8 ||
+              min <= (tiers.at(-1)?.min || 0) ||
+              cost === null ||
+              cost < 0 ||
+              cost > 1e9
+            )
+              bad()
+            tiers.push({ min, price: cost })
+          }
+        }
+        const gallery = [
+          ...new Set(
+            (Array.isArray(row.gallery) ? row.gallery : text(row.gallery, 15000).split(' | '))
+              .slice(0, 8)
+              .map((link) => safeUrl(link, true))
+              .filter((link) => link && link.length <= 1800),
+          ),
+        ]
         const prod = {
           ...old,
+          gallery,
+          tiers,
           source,
           sourceId,
           name,

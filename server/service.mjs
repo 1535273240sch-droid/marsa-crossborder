@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { teamService } from './team.mjs'
+import { commerce, dailyRates } from './commerce.mjs'
 import {
   makeCatalog,
   makeShipping,
@@ -87,6 +89,9 @@ export function makeService(s, config) {
     shipping = makeShipping(s, config),
     jobs = createJobs(s)
   const cfg = capabilities(config)
+  const teams = teamService(s, catalog),
+    selling = commerce(s, config, teams),
+    daily = dailyRates()
   function log(owner, query = '') {
     return s.rows(
       'SELECT * FROM audit WHERE owner=? AND (record LIKE ? OR action LIKE ?) ORDER BY seq DESC LIMIT 300',
@@ -106,6 +111,8 @@ export function makeService(s, config) {
   async function call({ action, data = {}, token }) {
     strict(typeof action === 'string' && data && typeof data === 'object')
     if (['register', 'login', 'recover'].includes(action)) {
+      if (action === 'register' && config.publicOrigin)
+        strict(typeof data.signup === 'string' && hash(data.signup) === hash(config.signup), 'badSignup')
       const auth = await s.auth(action, data)
       if (action === 'register') setImmediate(() => catalog.poll().catch(() => {}))
       return { ...auth, user: info(s.authenticate(auth.token)) }
@@ -120,9 +127,17 @@ export function makeService(s, config) {
         return true
       case 'me':
         return info(owner)
+      case 'team':
+        return teams.change(owner, data)
+      case 'commerce':
+        return selling(owner, data)
       case 'state':
         return {
           user: info(owner),
+          team: teams.read(owner),
+          plan: teams.plan(owner),
+          shops: s.list(owner, 'shop'),
+          listings: s.list(owner, 'listing'),
           cfg,
           products: list(owner, 'product'),
           shipments: list(owner, 'shipment'),
@@ -165,6 +180,15 @@ export function makeService(s, config) {
         }
         const items = list(owner, kind, data.query).filter((o) => !data.ids || data.ids.includes(o.id))
         s.audit(owner, '', 'exported', kind)
+        if (kind === 'product')
+          return csv(
+            items.map((p) => ({
+              ...p,
+              gallery: (p.gallery || []).join(' | '),
+              tiers: JSON.stringify(p.tiers || []),
+            })),
+            [...exportsFor.product, 'gallery', 'tiers'],
+          )
         return csv(
           items.map((o) => (kind === 'sheet' ? { ...o, ...o.result } : o)),
           exportsFor[kind],
@@ -248,7 +272,10 @@ export function makeService(s, config) {
       case 'quote': {
         const { from, to } = data
         strict(currencies.includes(from) && currencies.includes(to))
-        const obj = await request(config, 'exchange', owner, { from, to })
+        const obj =
+          data.daily === true
+            ? await daily(from, to)
+            : await request(config, 'exchange', owner, { from, to })
         const time = timestamp(obj?.time),
           rate = numberOrNull(obj?.rate)
         strict(

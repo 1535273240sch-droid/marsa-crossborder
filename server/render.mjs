@@ -14,6 +14,13 @@ for (const [file, name] of [
 ]) {
   if (fs.existsSync(path.join(fontDir, file))) GlobalFonts.registerFromPath(path.join(fontDir, file), name)
 }
+if (process.platform !== 'win32') {
+  for (const [file, name] of [
+    ['/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', 'MarsaZH'],
+    ['/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf', 'MarsaAR'],
+  ])
+    if (fs.existsSync(file)) GlobalFonts.registerFromPath(file, name)
+}
 // A uniform chromatic backdrop can show through handles or other openings.
 // Compare hue independently of luminance, reserving deep shadows and neutrals.
 function refineBackdrop(data, w, h, mask) {

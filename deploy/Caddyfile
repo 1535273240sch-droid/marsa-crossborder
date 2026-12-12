@@ -1,0 +1,8 @@
+{$MARSA_HOST} {
+    request_body {
+        max_size 48MB
+    }
+    reverse_proxy 127.0.0.1:47821 {
+        header_up X-Real-IP {remote_host}
+    }
+}

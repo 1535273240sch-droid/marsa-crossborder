@@ -32,6 +32,7 @@ export function transport(base, storage) {
         signal: AbortSignal.timeout(action === 'sync' ? 750000 : 90000),
       })
       if (response.status === 413) throw Object.assign(Error('fileSize'), { code: 'fileSize' })
+      if (response.status === 429) throw Object.assign(Error('rateLimited'), { code: 'rateLimited' })
       if (!response.ok) throw Error('offline')
       const { plaintext } = await compactDecrypt(await response.text(), reply, {
         keyManagementAlgorithms: ['dir'],

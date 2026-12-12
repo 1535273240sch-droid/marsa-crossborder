@@ -1,0 +1,5 @@
+
+> marsa-local@2.0.0 test:cloud
+> node --no-warnings scripts/check-cloud.mjs
+
+PASS local TLS reverse proxy, trusted test certificate, custom HTTPS extension build, registration and encrypted team session
