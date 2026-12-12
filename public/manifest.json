@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "泊岸 MARSA · 跨境运营助手",
+  "description": "选品采集、成本核算、物流同步和本地商品图制作。中文与沙特阿拉伯语界面。",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_popup": "popup.html", "default_title": "泊岸 · MARSA" },
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:47821; img-src 'self' data: blob: https: http://127.0.0.1:47821/examples/; base-uri 'none'"
+  }
+}

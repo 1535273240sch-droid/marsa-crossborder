@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>泊岸 MARSA · 本地验收报告</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          15px/1.75 'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+        color: #1b3436;
+        background: #f5f7f7;
+        margin: 0;
+      }
+      header {
+        background: #103f3b;
+        color: #fff;
+      }
+      main,
+      .head {
+        max-width: 1160px;
+        padding: 32px 36px;
+        margin: auto;
+      }
+      .head {
+        padding-block: 42px;
+      }
+      .brand {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 17px;
+        font-weight: 650;
+      }
+      .brand img {
+        width: 36px;
+      }
+      h1 {
+        font-size: 35px;
+        line-height: 1.4;
+        margin: 28px 0 8px;
+      }
+      .head p {
+        color: #d6eee7;
+        margin: 0;
+        max-width: 850px;
+      }
+      h2 {
+        font-size: 23px;
+        line-height: 1.45;
+        margin: 30px 0 12px;
+      }
+      p {
+        color: #4e6365;
+        margin: 7px 0 14px;
+      }
+      b {
+        font-weight: 630;
+      }
+      a {
+        color: #00685c;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      nav {
+        display: flex;
+        gap: 10px 26px;
+        flex-wrap: wrap;
+        padding: 0 0 22px;
+        border-bottom: 1px solid #cddbd9;
+      }
+      figure {
+        padding: 10px;
+        border-radius: 12px;
+        background: white;
+        border: 1px solid #d9e4e3;
+        margin: 0;
+      }
+      figure img {
+        display: block;
+        max-width: 100%;
+        margin: auto;
+        border-radius: 6px;
+      }
+      figcaption {
+        font-size: 14px;
+        color: #3a5553;
+        text-align: center;
+        padding: 10px 8px 2px;
+      }
+      .two,
+      .four,
+      .lead {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .four {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .lead {
+        grid-template-columns: 2.2fr 1fr;
+      }
+      ul {
+        padding-inline-start: 22px;
+      }
+      .notes {
+        padding: 18px 22px;
+        background: #e3f2ed;
+        border-radius: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      td,
+      th {
+        text-align: left;
+        vertical-align: top;
+        padding: 13px 16px;
+        border-bottom: 1px solid #e3ebea;
+      }
+      th {
+        background: #e5eeec;
+      }
+      td:first-child {
+        width: 18%;
+        font-weight: 620;
+      }
+      td:last-child {
+        width: 28%;
+      }
+      footer {
+        margin: 36px 0;
+        color: #56706a;
+      }
+      @media (max-width: 760px) {
+        main,
+        .head {
+          padding: 18px;
+        }
+        .two,
+        .lead {
+          grid-template-columns: 1fr;
+        }
+        .four {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        h1 {
+          font-size: 27px;
+        }
+        td,
+        th {
+          padding: 8px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="head">
+        <div class="brand"><img src="../dist/mark.svg" alt="" />泊岸 MARSA　1.0.0</div>
+        <h1>跨境运营助手 · 本地验收报告</h1>
+        <p>2026 年 12 月 13 日　Windows x64　Chrome for Testing 158.0.8127.109</p>
+        <p>17 项服务与业务测试通过，8 组浏览器流程通过。外部中转仓和正式榜单仍待授权联调。</p>
+      </div>
+    </header>
+    <main>
+      <nav>
+        <a href="#checks">七项验收</a><a href="#pictures">商品图成品</a><a href="#isolation">账号隔离</a
+        ><a href="#proof">测试记录</a><a href="../dist/guide.html">安装与试用 ↗</a>
+      </nav>
+      <h2>浏览器插件与完整工作台</h2>
+      <p>
+        从当前商品页核对信息，加入商品库，再进行选品、成本核算和发货准备。以下为测试账号实机截图。点击任一图片查看原尺寸。
+      </p>
+      <div class="lead">
+        <figure>
+          <a href="验收附件/catalog.png"><img src="验收附件/catalog.png" alt="中文工作台" /></a>
+          <figcaption>商品、来源、时间和入选理由</figcaption>
+        </figure>
+        <figure>
+          <a href="验收附件/popup-captured.png"
+            ><img src="验收附件/popup-captured.png" alt="弹窗中的商品信息"
+          /></a>
+          <figcaption>采集测试商品 QA-BOTTLE-002</figcaption>
+        </figure>
+      </div>
+      <h2 id="checks">七项功能验收</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>项目</th>
+            <th>核对结果</th>
+            <th>正式使用前</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>F1　物流同步</td>
+            <td>
+              三条混合提交，两条成功，一条因缺运单号失败。修正后单独重试成功。重复请求沿用相同幂等键。
+            </td>
+            <td>仓库方需持久去重并返回可核实回执。</td>
+          </tr>
+          <tr>
+            <td>F2　成本利润</td>
+            <td>
+              总成本 504 CNY，汇率 0.5 时为 252 SAR。手动调整至 0.55 后为 277.20
+              SAR。实重、体积重和边界样例均通过。
+            </td>
+            <td>核对承运商、税费口径和汇率来源。</td>
+          </tr>
+          <tr>
+            <td>F3　账号隔离</td>
+            <td>两个独立账号交叉访问，登录、找回、列表、详情、搜索、导出和用户图片检查通过。</td>
+            <td>本地逻辑隔离。保管电脑及备份文件。</td>
+          </tr>
+          <tr>
+            <td>F4　商品图</td>
+            <td>实物照片生成四类图。确认卖点、排序、手工修整、撤销、预览、下载、失败重试均经测试。</td>
+            <td>检查图片权利、边缘、文字和平台规范。</td>
+          </tr>
+          <tr>
+            <td>F5　爆款推送</td>
+            <td>8 条样例去掉数码类后剩 7 条。重复、过期和下架商品处理通过。</td>
+            <td>接入授权榜单并确定热度和时效定义。</td>
+          </tr>
+          <tr>
+            <td>F6　1688 白牌</td>
+            <td>“无品牌或支持贴牌”命中 5 件，同时满足两项命中 3 件。人工复核、限流降级通过。</td>
+            <td>真实 1688 字段和授权网关待接入。</td>
+          </tr>
+          <tr>
+            <td>F7　中阿双语</td>
+            <td>8 页 × 2 种语言 × 4 种窗口宽度共 64 组布局检查。切换语言后方案金额不变。</td>
+            <td>建议沙特本地运营人员审校译文。</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>仓库与成本核对</h2>
+      <div class="two">
+        <figure>
+          <a href="验收附件/shipping-mixed.png"
+            ><img src="验收附件/shipping-mixed.png" alt="混合批量处理结果"
+          /></a>
+          <figcaption>测试仓回执和缺失字段</figcaption>
+        </figure>
+        <figure>
+          <a href="验收附件/calculator.png"><img src="验收附件/calculator.png" alt="成本试算明细" /></a>
+          <figcaption>采购、计费重、汇率与利润</figcaption>
+        </figure>
+      </div>
+      <h2 id="pictures">商品图成品</h2>
+      <p>
+        每张为 1200 × 1200 像素。在本机完成抠图、背景合成和文字排版。图片和条件用于验收，不代表实际货源。
+      </p>
+      <div class="four">
+        <figure>
+          <a href="验收附件/white.png"><img src="验收附件/white.png" alt="白底水杯" /></a>
+          <figcaption>白底图</figcaption>
+        </figure>
+        <figure>
+          <a href="验收附件/scene-forest.jpg"><img src="验收附件/scene-forest.jpg" alt="林间木台场景" /></a>
+          <figcaption>场景图</figcaption>
+        </figure>
+        <figure>
+          <a href="验收附件/feature.png"><img src="验收附件/feature.png" alt="双语手提袋图片" /></a>
+          <figcaption>双语标注</figcaption>
+        </figure>
+        <figure>
+          <a href="验收附件/grid.png"><img src="验收附件/grid.png" alt="两个杯型的拼接" /></a>
+          <figcaption>规格拼接</figcaption>
+        </figure>
+      </div>
+      <p>
+        反光和细小结构有时需要人工修整。可对照 <a href="验收附件/scene-studio.png">反光耳机场景图</a> 和
+        <a href="验收附件/retouch.png">修边工具截图</a> 查看。
+      </p>
+      <h2>阿拉伯语工作台</h2>
+      <div class="two">
+        <figure>
+          <a href="验收附件/hot-ar.png"><img src="验收附件/hot-ar.png" alt="阿语选品页" /></a>
+          <figcaption>菜单和商品操作镜像</figcaption>
+        </figure>
+        <figure>
+          <a href="验收附件/shipping-ar.png"><img src="验收附件/shipping-ar.png" alt="阿语运单表" /></a>
+          <figcaption>表格顺序、日期和阿拉伯数字</figcaption>
+        </figure>
+      </div>
+      <h2 id="isolation">账号隔离专项</h2>
+      <div class="notes">
+        <b>测试账号 A 建立商品、运单、方案、原图与生成任务。B 使用自己的有效会话尝试访问。</b>
+        <ul>
+          <li>B 查询 A 的关键字得到空列表，直接读取、写入、删除或指定编号导出均拒绝。</li>
+          <li>原图、预览图和成品均校验归属。B 也不能把 A 的图片用作生成输入。</li>
+          <li>未登录访问业务操作被拒绝。退出、密码重置后旧会话失效，恢复码只能用一次。</li>
+        </ul>
+      </div>
+      <h2 id="proof">测试记录与范围</h2>
+      <p>
+        <a href="验收附件/service-tests.txt">服务与业务测试原始输出</a>　<a
+          href="验收附件/browser-tests.txt"
+          >浏览器端到端记录</a
+        >　<a href="验收附件/layout.json">布局测量明细</a>
+      </p>
+      <p>
+        对标插件按静态功能和工作流分析，另实现了浏览器弹窗、商品库、单位换算和利润速算。对标方的私有
+        ERP、自动铺货和全站分析未接入，本次未在 Edge 中单独验收。
+      </p>
+      <footer>泊岸 MARSA　·　完整包中的 docs 目录另附技术配置、已知限制和回滚步骤。</footer>
+    </main>
+  </body>
+</html>

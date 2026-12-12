@@ -1,0 +1,11 @@
+{
+  "batchLimit": 50,
+  "interval": 60,
+  "ttl": 24,
+  "timeout": 12000,
+  "admin": "",
+  "warehouse": { "url": "", "tokenEnv": "MARSA_WAREHOUSE_TOKEN" },
+  "hot": { "url": "", "tokenEnv": "MARSA_FEED_TOKEN" },
+  "supply": { "url": "", "tokenEnv": "MARSA_SUPPLY_TOKEN" },
+  "exchange": { "url": "", "tokenEnv": "MARSA_RATE_TOKEN" }
+}

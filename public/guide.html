@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="mark.svg" />
+    <title>泊岸 · 安装说明 | دليل مرسى</title>
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body>
+    <header>
+      <img src="mark.svg" alt="" width="38" /><b>泊岸 &nbsp; MARSA</b><a href="#ar">العربية</a>
+    </header>
+    <main>
+      <h1>在 Windows 上使用泊岸</h1>
+      <p>
+        完整解压 Windows 包，双击 <code>启动泊岸.cmd</code>。保持服务窗口开启。无需另装
+        Node.js，也无需填写密钥就能做本地验收。
+      </p>
+      <article>
+        <h2>1　把插件添加到浏览器</h2>
+        <p>
+          在 Chrome 或 Edge
+          的地址栏输入对应地址，打开「开发者模式」，点击「加载已解压的扩展程序」或「加载解压缩的扩展」，选择完整包里的
+          <code>dist</code> 文件夹。
+        </p>
+        <div>
+          <button data-copy="chrome://extensions/">复制 Chrome 地址</button
+          ><button data-copy="edge://extensions/">复制 Edge 地址</button>
+        </div>
+        <p>
+          如果用的是单独的插件压缩包，选择解压后直接包含
+          <code>manifest.json</code> 的文件夹。本地服务仍需要完整包。
+        </p>
+        <h2>2　创建账号，保存一次性恢复码</h2>
+        <p>
+          点击浏览器工具栏的扩展图标，固定「泊岸
+          MARSA」。从插件弹窗注册，复制恢复码并离线保管，可勾选「载入验收样例」。本地网页版和插件使用相同数据库，各自登录。
+        </p>
+        <h2>3　试一次商品采集</h2>
+        <p>
+          打开下方测试商品页，从浏览器工具栏打开泊岸，点击「读取当前页」，核对编号与币种，再点击「加入商品库」。
+        </p>
+        <div>
+          <a href="http://127.0.0.1:47821/sample.html" target="_blank" rel="noreferrer">打开测试商品页 ↗</a
+          ><a href="http://127.0.0.1:47821/" target="_blank" rel="noreferrer">打开本地工作台 ↗</a>
+        </div>
+        <h2>4　区分测试和正式业务</h2>
+        <p>
+          本地测试仓不会向外发货。样例价格、榜单和运单仅供测试。连接真实服务前，请阅读完整包的
+          <code>docs/接口与配置.md</code>。定期双击 <code>备份数据.cmd</code> 并妥善保管备份。
+        </p>
+      </article>
+      <section id="ar" dir="rtl" lang="ar-SA">
+        <h1>استخدام مرسى على ويندوز</h1>
+        <p>
+          فك ضغط حزمة ويندوز بالكامل. شغّل <code>启动泊岸.cmd</code> واترك نافذة الخدمة مفتوحة. يمكن تنفيذ
+          الاختبار المحلي دون مفاتيح خارجية.
+        </p>
+        <article>
+          <h2>١　إضافة مرسى للمتصفح</h2>
+          <p>
+            انسخ عنوان الإضافات أدناه إلى شريط العنوان في Chrome أو Edge. فعّل وضع المطوّر، ثم اختر تحميل
+            إضافة غير مضغوطة وحدّد مجلد <code>dist</code> الذي يضم ملف <code>manifest.json</code>.
+          </p>
+          <div>
+            <button data-copy="chrome://extensions/">نسخ عنوان Chrome</button
+            ><button data-copy="edge://extensions/">نسخ عنوان Edge</button>
+          </div>
+          <h2>٢　إنشاء حساب محلي</h2>
+          <p>
+            ثبّت مرسى في شريط الأدوات وافتحه. احفظ رمز الاسترداد في مكان آمن لأنه يظهر مرة واحدة فقط. اختر
+            تحميل البيانات التجريبية إذا رغبت. سجّل الدخول بشكل منفصل في الإضافة وصفحة الويب المحلية بالحساب
+            نفسه.
+          </p>
+          <h2>٣　تجربة حفظ منتج</h2>
+          <p>
+            افتح صفحة الاختبار ثم افتح مرسى من شريط المتصفح. اختر قراءة الصفحة الحالية، راجع السعر والعملة
+            ثم احفظ المنتج في المكتبة.
+          </p>
+          <div>
+            <a href="http://127.0.0.1:47821/sample.html" target="_blank" rel="noreferrer"
+              >فتح صفحة المنتج التجريبي</a
+            ><a href="http://127.0.0.1:47821/" target="_blank" rel="noreferrer">فتح المنصة المحلية</a>
+          </div>
+          <h2>٤　العمل الفعلي</h2>
+          <p>
+            المستودع المحلي للتجربة فقط. لا تُرسل أي شحنة فعلية. تتطلب البيانات الفعلية ربط مصادر مرخّصة.
+            احتفظ بنسخ احتياطية عبر <code>备份数据.cmd</code>.
+          </p>
+        </article>
+      </section>
+    </main>
+    <script src="guide.js"></script>
+  </body>
+</html>

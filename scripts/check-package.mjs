@@ -1,0 +1,88 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import assert from 'node:assert/strict'
+import os from 'node:os'
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
+import { unzipSync } from 'fflate'
+import { transport } from '../src/transport.mjs'
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-验收-'))
+let child
+try {
+  const sums = fs.readFileSync('release/SHA256SUMS.txt', 'utf8').trim().split('\n')
+  let cwd
+  for (const item of sums) {
+    const [hash, name] = item.split('  ')
+    const bytes = fs.readFileSync(path.join('release', name))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash)
+    const files = unzipSync(bytes)
+    if (name.startsWith('Marsa-Extension')) {
+      assert.equal(JSON.parse(Buffer.from(files['manifest.json'])).manifest_version, 3)
+      assert.ok(files['app.js'] && files['worker.js'] && !files['server/index.mjs'])
+      console.log('PASS standalone extension archive and checksum')
+      continue
+    }
+    cwd = path.join(temp, path.basename(name, '.zip'))
+    for (const [key, buf] of Object.entries(files)) {
+      const target = path.resolve(temp, key)
+      assert.ok(target.startsWith(cwd + path.sep))
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      fs.writeFileSync(target, buf)
+    }
+  }
+  const url = 'http://127.0.0.1:47821'
+  const running = await fetch(url + '/health').catch(() => null)
+  assert.ok(!running, 'Stop other test server before verifying')
+  const env = { ...process.env }
+  for (const k of ['NODE_PATH', 'MARSA_DATA', 'MARSA_CONFIG']) delete env[k]
+  const node = path.join(cwd, 'runtime', 'node.exe')
+  child = spawn(node, ['--no-warnings', 'scripts/launcher.mjs', '--no-open'], {
+    cwd,
+    env,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  child.stderr.pipe(process.stderr)
+  for (let i = 0; i < 100; i++) {
+    if ((await fetch(url + '/health').catch(() => null))?.ok) break
+    await delay(100)
+  }
+  const request = transport(url, { pin: () => {} })
+  const { token } = await request('register', { email: 'pack@qa.test', password: 'This-is-a-test-pass' })
+  const call = (action, data) => request(action, data, token)
+  await call('examples')
+  assert.equal((await call('state')).products.length, 8)
+  const { id } = await call('image', {
+    type: 'feature',
+    text: '测试商品',
+    confirmed: true,
+    files: [{ example: 'bottle' }],
+  })
+  let job
+  for (let i = 0; i < 80; i++) {
+    job = await call('detail', { kind: 'job', id })
+    if (['done', 'failed'].includes(job.status)) break
+    await delay(150)
+  }
+  assert.equal(job.status, 'done', job.error)
+  assert.ok((await call('media', { id: job.output })).length > 10000)
+  for (const asset of ['/', '/guide.html', '/sample.html', '/app.js', '/app.css', '/examples/bottle.jpg'])
+    assert.equal((await fetch(url + asset)).status, 200)
+  for (const secret of ['/data/marsa.sqlite', '/config.local.json', '/transport.pem', '/server/index.mjs'])
+    assert.equal((await fetch(url + secret)).status, 404)
+  execFileSync(node, ['--no-warnings', 'scripts/backup.mjs'], { cwd, env, windowsHide: true })
+  assert.ok(fs.readdirSync(path.join(cwd, 'data', 'backups')).some((f) => f.endsWith('.sha256')))
+  execFileSync(node, ['--no-warnings', 'scripts/lifecycle.mjs'], { cwd, env, windowsHide: true })
+  assert.ok(!fs.existsSync(path.join(cwd, 'data', 'instance.id')))
+  console.log('PASS directory-specific stop request')
+  console.log(
+    'PASS Windows ZIP in isolated Chinese path, portable runtime, encrypted RPC, samples, ONNX, rendering, static files and backup',
+  )
+} finally {
+  if (child && child.exitCode === null) {
+    await Promise.race([new Promise((resolve) => child.once('exit', resolve)), delay(1000)])
+    if (child.exitCode === null) child.kill()
+  }
+  fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
+}

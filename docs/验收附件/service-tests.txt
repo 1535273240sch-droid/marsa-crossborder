@@ -1,0 +1,30 @@
+
+> marsa-local@1.0.0 test
+> node --no-warnings --test --test-concurrency=1 tests/*.test.mjs
+
+✔ Verified backup from running WAL database, session exclusion, integrity guard, rollback and undo (226.0335ms)
+✔ F1 · single and mixed batches, validation, per-row correction, duplicate receipt protection (51.7108ms)
+✔ F1 · external contract, late response, 429, malformed receipt, concurrent submit and safe retry (345.2531ms)
+✔ F5 + F6 · scheduled connector, dedup, eligibility, unsubscribe, delisting, expiry and cached fallback (50.3415ms)
+✔ F2 / F5 · rate provider and hot feed reject malformed data, fail closed on import (24.0551ms)
+✔ F1 · private test records require an explicit transfer, built-in samples never leave the device (20.6497ms)
+✔ F2 · dimensional weight, freight, tax, conversion and profit (hand-calculated) (8.214ms)
+✔ F2 · actual weight, unit conversion, rounding, minimums and zero sales (1.9423ms)
+✔ F2 · invalid input, precision and boundaries (1.6033ms)
+✔ F6 · brand evidence, review override and safe imports (1.345ms)
+✔ F7 · bilingual dictionary, Gregorian dates, localized money, same numerical results (185.1864ms)
+✔ F4 · real photos, source size, white corners, two scenes, Arabic, ordered grid, failed retry and cleanup (10258.2988ms)
+▶ F3 · authenticated channel, independent accounts, exports and images
+  ✔ anonymous requests and plaintext rejected (574.4341ms)
+  ✔ lists, search, detail, write, export, audit by record (2654.1935ms)
+  ✔ private original, thumbnail, final image and source reuse (1229.6002ms)
+  ✔ logout, session invalidation, one-time password recovery and hashing (1892.8314ms)
+✔ F3 · authenticated channel, independent accounts, exports and images (9157.3095ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24040.7517

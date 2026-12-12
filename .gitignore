@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+data/
+.env*
+config.local.json
+*.sqlite*
+*.log
+.scratch/
+qa/run/

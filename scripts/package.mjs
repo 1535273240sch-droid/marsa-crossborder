@@ -1,0 +1,111 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { zipSync } from 'fflate'
+import './build.mjs'
+const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
+if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.node.split('.')[0] !== '24')
+  throw Error('Build on Windows x64 using Node.js 24')
+const name = 'Marsa-Windows-x64-' + version
+const root = path.resolve('release')
+fs.mkdirSync(root, { recursive: true })
+const hash = (b) => createHash('sha256').update(b).digest('hex')
+function collect(dir, base = '', include = () => true, out = {}) {
+  for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+    const key = base + item.name
+    if (!include(key)) continue
+    if (item.isSymbolicLink()) throw Error('Symlinks are excluded from the release')
+    if (item.isDirectory()) collect(path.join(dir, item.name), key + '/', include, out)
+    else out[key] = fs.readFileSync(path.join(dir, item.name))
+  }
+  return out
+}
+function writeZip(filename, entries) {
+  const archive = zipSync(entries, { level: 5 })
+  fs.writeFileSync(path.join(root, filename), archive)
+  console.log(filename, Object.keys(entries).length, 'entries', Math.round(archive.length / 1024) + ' KiB')
+  return hash(archive) + '  ' + filename
+}
+const runtime = [
+  '@napi-rs/canvas',
+  '@napi-rs/canvas-win32-x64-msvc',
+  '@img/sharp-win32-x64',
+  '@img/colour',
+  'detect-libc',
+  'sharp',
+  'semver',
+  'onnxruntime-node',
+  'onnxruntime-common',
+  'csv-parse',
+  'decimal.js',
+  'jose',
+  'zod',
+]
+let licenses = ''
+for (const p of [...runtime, 'react', 'react-dom', 'lucide-react', 'scheduler']) {
+  const folder = 'node_modules/' + p
+  const meta = JSON.parse(fs.readFileSync(folder + '/package.json', 'utf8'))
+  const license = fs.readdirSync(folder).find((f) => /^licen[cs]e/i.test(f))
+  licenses +=
+    '\n\n' +
+    p +
+    ' ' +
+    meta.version +
+    '  ' +
+    meta.license +
+    '\n\n' +
+    (license ? fs.readFileSync(folder + '/' + license, 'utf8') : 'See bundled notices for ' + p)
+}
+fs.writeFileSync('docs/licenses/packages.txt', licenses)
+fs.writeFileSync('dist/NOTICE.txt', licenses)
+const ext = collect('dist')
+const lines = [writeZip('Marsa-Extension-' + version + '.zip', ext)]
+const files = {}
+for (const dir of ['dist', 'server', 'assets', 'models', 'docs']) collect(dir, dir + '/', () => true, files)
+for (const file of [
+  'config.example.json',
+  'package.json',
+  'src/domain.mjs',
+  'scripts/backup.mjs',
+  'scripts/launcher.mjs',
+  'scripts/lifecycle.mjs',
+  '启动泊岸.cmd',
+  '备份数据.cmd',
+  '停止泊岸.cmd',
+  'README.md',
+]) {
+  if (!fs.existsSync(file)) throw Error('Missing ' + file)
+  files[file] = file.endsWith('.cmd')
+    ? Buffer.from(fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n'))
+    : fs.readFileSync(file)
+}
+files['runtime/node.exe'] = fs.readFileSync(process.execPath)
+for (const p of runtime) {
+  const prefix = 'node_modules/' + p + '/'
+  collect(
+    'node_modules/' + p,
+    prefix,
+    (key) => {
+      if (p === 'onnxruntime-node') {
+        const rel = key.slice(prefix.length)
+        return /^(?:package\.json|dist(?:\/.*)?|bin(?:\/napi-v6(?:\/win32(?:\/x64(?:\/.*)?)?)?)?)$/.test(
+          rel,
+        )
+      }
+      return true
+    },
+    files,
+  )
+}
+for (const file of Object.keys(files)) {
+  if (/(^|\/)(?:config\.local\.json|data|\.env|transport\.pem|\.git|.*\.sqlite.*)$/.test(file))
+    throw Error('Unexpected private file ' + file)
+  const dest = path.join(root, name, file)
+  fs.mkdirSync(path.dirname(dest), { recursive: true })
+  fs.writeFileSync(dest, files[file])
+}
+lines.push(
+  writeZip(name + '.zip', Object.fromEntries(Object.entries(files).map(([k, v]) => [name + '/' + k, v]))),
+)
+fs.writeFileSync(path.join(root, 'SHA256SUMS.txt'), lines.join('\n') + '\n')
+console.log(lines.join('\n'))

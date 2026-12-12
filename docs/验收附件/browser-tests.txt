@@ -1,0 +1,13 @@
+
+> marsa-local@1.0.0 e2e
+> node --no-warnings tests/browser.mjs
+
+Loaded MV3 worker in 158.0.8127.109
+PASS MV3 registration, recovery, optional examples
+PASS F5/F6 category subscription, filtering, review, favorites and product handoff
+PASS F2 / F7 validation, units, cost, saved plan, RTL parity
+PASS F1 mixed batch, edit, retry, receipts, logs, download
+PASS F4 all layouts, copy confirmation, image history, preview and download
+PASS F7 all 8 pages in both languages at 4 viewport widths
+PASS MV3 popup, unit/profit tools, active tab single, duplicate, multi-product, manual capture
+PASS relogin, language preference, no page exceptions

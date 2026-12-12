@@ -1,0 +1,12 @@
+
+> marsa-local@1.0.0 pack
+> node scripts/package.mjs
+
+MARSA · MV3 extension built in dist/
+Marsa-Extension-1.0.0.zip 25 entries 1361 KiB
+Marsa-Windows-x64-1.0.0.zip 1415 entries 97177 KiB
+9453546a369354e7968297cdad2b9e5e3f580cd7e1c1180f5ade6594d9323abd  Marsa-Extension-1.0.0.zip
+a9b28188f555a274d5ee82853a16b1cfb87911fed7e179086ec615eb5df5560c  Marsa-Windows-x64-1.0.0.zip
+PASS standalone extension archive and checksum
+PASS directory-specific stop request
+PASS Windows ZIP in isolated Chinese path, portable runtime, encrypted RPC, samples, ONNX, rendering, static files and backup

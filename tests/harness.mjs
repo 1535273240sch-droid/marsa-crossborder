@@ -1,0 +1,67 @@
+import { chromium } from 'playwright'
+import { start } from '../server/http.mjs'
+import { readConfig } from '../server/config.mjs'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+export const shots = path.resolve('qa/run')
+export async function harness(run) {
+  fs.mkdirSync(shots, { recursive: true })
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-browser-'))
+  const extension = fs.realpathSync(process.env.MARSA_DIST || 'dist')
+  const testBrowser = path.resolve('.scratch/chrome-158.0.8127.109/chrome-win64/chrome.exe')
+  const executablePath =
+    process.env.CHROME_FOR_TESTING || (fs.existsSync(testBrowser) ? testBrowser : undefined)
+  const app = await start({
+    dir: path.join(temp, 'data'),
+    schedule: false,
+    config: readConfig('config.example.json'),
+  })
+  const errors = []
+  let ctx, page
+  try {
+    ctx = await chromium.launchPersistentContext(path.join(temp, 'profile'), {
+      executablePath,
+      channel: executablePath ? undefined : 'chromium',
+      headless: true,
+      viewport: { width: 1440, height: 960 },
+      reducedMotion: 'reduce',
+      args: [
+        '--disable-extensions-except=' + extension,
+        '--load-extension=' + extension,
+        '--no-first-run',
+        '--disable-background-networking',
+        '--no-default-browser-check',
+      ],
+    })
+    ctx.setDefaultTimeout(6500)
+    function hook(p) {
+      p.on('pageerror', (e) => {
+        errors.push(e.message)
+        console.log('page error', e.message.slice(0, 200))
+      })
+      p.on('console', (m) => {
+        if (['error', 'warning'].includes(m.type())) console.log(m.type(), m.text().slice(0, 180))
+      })
+    }
+    ctx.on('page', hook)
+    page = ctx.pages()[0]
+    hook(page)
+    const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
+    const base = new URL(worker.url()).protocol + '//' + new URL(worker.url()).host
+    console.log('Loaded MV3 worker in', ctx.browser()?.version())
+    await page.goto(base + '/index.html')
+    await page.locator('.auth').waitFor()
+    const shot = async (name, p = page) =>
+      p.screenshot({ path: path.join(shots, name + '.png'), animations: 'disabled', fullPage: true })
+    await run({ page, ctx, base, app, errors, shot, worker })
+  } catch (e) {
+    if (page)
+      await page.screenshot({ path: path.join(shots, 'failure.png'), fullPage: true }).catch(() => {})
+    throw e
+  } finally {
+    await ctx?.close()
+    await app.stop()
+    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
+  }
+}
