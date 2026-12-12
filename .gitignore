@@ -8,3 +8,5 @@ config.local.json
 *.log
 .scratch/
 qa/run/
+qa/products/
+*.pem

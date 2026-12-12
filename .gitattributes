@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*-tests.txt -text
+reference/SHA256SUMS.txt -text whitespace=cr-at-eol
+docs/licenses/packages.txt -text
+*.onnx binary
+*.docx binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.zip binary
+*.woff2 binary
