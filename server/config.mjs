@@ -1,3 +1,4 @@
+import { marketConfig } from './market-live.mjs'
 import { providers } from './ai-model.mjs'
 import { loadBindings } from './noon-api.mjs'
 import fs from 'node:fs'
@@ -53,6 +54,7 @@ export function readConfig(
     if (obj.tokenEnv && !token) throw Error('Missing secret for ' + name)
     cfg[name] = { url: u.href, token }
   }
+  cfg.market = marketConfig(input.market, cfg.publicOrigin, isolated)
   cfg.noonAccounts = loadBindings(input.noonAccounts)
   cfg.ai = providers(input.ai, !isolated && !cfg.publicOrigin && input.localAI !== false)
   return cfg

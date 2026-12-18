@@ -12,3 +12,8 @@ qa/products/
 *.pem
 noon_credentials*.json
 **/noon-service-account*.json
+client_secret*.json
+**/google-ads*.yaml
+*.pfx
+*.key
+*.p12

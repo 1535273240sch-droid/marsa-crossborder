@@ -3,8 +3,31 @@ async function badge() {
   let text = ''
   try {
     if (await token()) {
-      const { count, ai, lang } = await api('badge')
+      const { count, ai, market, lang } = await api('badge')
       if (count) text = count > 99 ? '99+' : String(count)
+      if (
+        market?.latest &&
+        chrome.notifications &&
+        (await chrome.permissions.contains({ permissions: ['notifications'] }))
+      ) {
+        const { insightNotice } = await chrome.storage.local.get('insightNotice')
+        if (insightNotice !== market.latest) {
+          await chrome.notifications.create(
+            'marsa-insights-' + market.country + '-' + (market.demo ? 'demo' : 'real'),
+            {
+              type: 'basic',
+              iconUrl: 'icon128.png',
+              title: lang === 'ar' ? 'MARSA · طلب السوق' : '泊岸 · 市场需求',
+              message:
+                (market.demo ? (lang === 'ar' ? '[تدريب] ' : '[练习] ') : '') +
+                (lang === 'ar'
+                  ? 'وصل تقرير جديد. افتح صندوق الوارد.'
+                  : '新的市场日报已送达，打开收件箱查看。'),
+            },
+          )
+          await chrome.storage.local.set({ insightNotice: market.latest })
+        }
+      }
       if (ai?.latest && (await chrome.permissions.contains({ permissions: ['notifications'] }))) {
         const old = await chrome.storage.local.get('aiNotice')
         if (old.aiNotice !== ai.latest && chrome.notifications) {
@@ -42,6 +65,13 @@ function listenForPicks() {
     chrome.notifications.onClicked.addListener(openPicks)
 }
 function openPicks(id) {
+  const market = /^marsa-insights-(SA|AE)-(demo|real)$/.exec(id)
+  if (market)
+    chrome.tabs.create({
+      url: chrome.runtime.getURL(
+        'index.html?market=' + market[1] + '&mode=' + market[2] + '&inbox=1#insights',
+      ),
+    })
   if (id === 'marsa-picks') chrome.tabs.create({ url: chrome.runtime.getURL('index.html#advisor') })
 }
 listenForPicks()

@@ -25,6 +25,7 @@ for (const entry of [
   'qa/fulfillment-2.2-tests.txt',
   'qa/finance-2.3-tests.txt',
   'qa/advisor-2.4-tests.txt',
+  'qa/insights-2.5-tests.txt',
   'qa/local-model-2.4.txt',
   'src',
   'server',

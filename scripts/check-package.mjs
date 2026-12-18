@@ -21,7 +21,21 @@ try {
     if (name.startsWith('Marsa-Extension')) {
       assert.equal(JSON.parse(Buffer.from(files['manifest.json'])).manifest_version, 3)
       assert.ok(files['app.js'] && files['worker.js'] && !files['server/index.mjs'])
+      const manifest = JSON.parse(Buffer.from(files['manifest.json']))
+      assert.equal(manifest.version, JSON.parse(fs.readFileSync('package.json')).version)
+      for (const [size, icon] of Object.entries(manifest.icons)) {
+        const img = Buffer.from(files[icon])
+        assert.equal(img.readUInt32BE(16), Number(size))
+        assert.equal(img.readUInt32BE(20), Number(size))
+      }
+      assert.ok(files['privacy.html'] && files['guide.html'])
+      assert.ok(
+        !Object.keys(files).some((f) =>
+          /\.pem$|\.key$|\.sqlite|\.exe$|\.dll$|\.map$|config\.local|\.env/i.test(f),
+        ),
+      )
       console.log('PASS standalone extension archive and checksum')
+      console.log('PASS MV3 icons, version, privacy and absence of native executables or credential files')
       continue
     }
     cwd = path.join(temp, path.basename(name, '.zip'))
@@ -146,6 +160,15 @@ try {
   console.log(
     'PASS packed V2.4 ranked candidates, deduplicated digest, finance tools and optional AI installer',
   )
+  const market = (op, params = {}) =>
+    call('insights', { op, country: 'SA', demo: true, provider: 'rules', ...params })
+  assert.ok((await market('seed')).stats.recommended >= 6)
+  assert.ok((await market('analyze')).report.summary)
+  assert.equal((await market('push')).pushed, true)
+  assert.equal((await market('push')).pushed, false)
+  assert.equal((await market('read', { demo: false })).stats.signals, 0)
+  assert.equal((await market('ack')).inbox[0].read, true)
+  console.log('PASS packed V2.5 isolated keyword collection, scoring, analysis, digest and acknowledgement')
   const team = await call('team', { op: 'create', title: 'Package verification' })
   const voucherOutput = execFileSync(node, ['--no-warnings', 'scripts/voucher.mjs', '7'], {
     cwd,

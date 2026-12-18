@@ -6,6 +6,7 @@
   "admin": "",
   "noonAccounts": [],
   "localAI": true,
+  "market": { "googleTrends": true },
   "ai": [],
   "noon": { "url": "", "tokenEnv": "MARSA_NOON_TOKEN" },
   "erp": { "url": "", "tokenEnv": "MARSA_ERP_TOKEN" },

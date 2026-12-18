@@ -1,0 +1,210 @@
+--- tests ---
+✔ Advisor 01 · signals, arithmetic, white label, sales growth, unknown inputs, market and natural constraints (4.8915ms)
+✔ Advisor 02 · authorized market CSV, dedupe, demo exclusion, unread badge and stale ranking (286.9072ms)
+✔ Advisor 03 · scoped daily schedule survives scans, catches up once and stops on pause (247.9689ms)
+✔ Advisor 04 · cloud consent, secret suppression, quotas, injected data and strict text-only responses (252.93ms)
+✔ Advisor 05 · provider configuration, hosted allowlist, installer isolation and sandbox (248.0256ms)
+✔ Advisor 06 · wrong language, unsupported promotional claims and malformed model JSON blocked (252.4806ms)
+✔ Advisor 07 · real form GET and POST, consent, origin, HTML escape, duplicates and paused campaign (468.9942ms)
+✔ Advisor 08 · follow-up excludes PII, attributed wins, contact suppression, lead and account isolation (734.1311ms)
+✔ Advisor 09 · imported ledger facts, shop isolation and practice split; no order records reach provider (288.1423ms)
+✔ Advisor 10 · HTTP hot feed through model endpoint into the subscriber inbox; failed refresh holds push (259.3135ms)
+✔ Verified backup from running WAL database, session exclusion, integrity guard, rollback and undo (279.5414ms)
+✔ F1 · single and mixed batches, validation, per-row correction, duplicate receipt protection (37.0376ms)
+✔ F1 · external contract, late response, 429, malformed receipt, concurrent submit and safe retry (337.4424ms)
+✔ F5 + F6 · scheduled connector, dedup, eligibility, unsubscribe, delisting, expiry and cached fallback (35.3926ms)
+✔ F2 / F5 · rate provider and hot feed reject malformed data, fail closed on import (22.0204ms)
+✔ F1 · private test records require an explicit transfer, built-in samples never leave the device (14.054ms)
+✔ F2 · dimensional weight, freight, tax, conversion and profit (hand-calculated) (4.049ms)
+✔ F2 · actual weight, unit conversion, rounding, minimums and zero sales (1.0318ms)
+✔ F2 · invalid input, precision and boundaries (1.0446ms)
+✔ F6 · brand evidence, review override and safe imports (0.9314ms)
+✔ F7 · bilingual dictionary, Gregorian dates, localized money, same numerical results (31.0894ms)
+✔ Finance 01 · independent reconciliation, FX, ad attribution, weighted KPIs, rate and journal invariants (292.4223ms)
+✔ Finance 02 · duplicate, changed amount, currency, conflicting date, stale preview, partial file and tampering (251.71ms)
+✔ Finance 03 · cross-period return, bounded inventory cost recovery and negative sales (267.0817ms)
+✔ Finance 04 · unexplained charge, review note, reversible classification, batch tombstone and re-import (244.0713ms)
+✔ Finance 05 · double VAT, missing cost, inconsistent payout, unmatched refund and broken balance block verified profit (239.8187ms)
+✔ Finance 06 · Chinese header, CSV/TSV, formula defence, numeric rounding, signs, identifiers and missing metrics (7.9037ms)
+✔ Finance 07 · demo, owner, role, rebinding, stale scope and real ledger isolation (589.8878ms)
+✔ Finance 08 · Reports API mock, project allowlist, single export, pause/resume and ephemeral HTTPS link (325.1385ms)
+✔ Finance 09 · seven shipped example CSVs reconstruct 41.00 SAR from an empty ledger and reject wrong site (308.8743ms)
+✔ Ops 01 · credential file, scoped service, no secret in state, viewer and stale revision blocked (523.9536ms)
+✔ Ops 02 · pagination, cursor encoding, wrong country and duplicate page rollback (244.5442ms)
+✔ Ops 03 · split order, carrier + AWB scope, manifest, partial return and inspection never restock (249.5224ms)
+✔ Ops 04 · stock partial response, old timestamp, missing row, zero confirmation and write preflight (249.9335ms)
+✔ Ops 05 · shipment creation, no implicit replay, AWB checks, cancellation and out of stock (249.8967ms)
+✔ Ops 06 · uncertain write persists through read, blocked replay, reconcile via GetShipment (243.3484ms)
+✔ Ops 07 · return lookup only against the bound merchant, local matching and no automatic refunds (241.1165ms)
+✔ Ops 08 · actual HTTP webhook, authentication, durable deduplication, retry and order reconciliation (517.7385ms)
+✔ Ops 09 · DirectShip file, atomic invalid import, no FBPI requests and no duplicate packages (254.756ms)
+✔ Ops 10 · automatic refresh, offer country and model filtering, invalid warehouse, pause (249.3461ms)
+✔ Ops 11 · sandbox order creation, expired session refresh, 429 and wrong-order guard (250.9073ms)
+✔ Ops 12 · inventory receipt is separate from the last verified quantity until a fresh read (242.2015ms)
+✔ Ops 13 · no credential fallback, FBN protected, concurrent submissions and retry across service restart (246.9023ms)
+✔ F4 · real photos, source size, white corners, two scenes, Arabic, ordered grid, failed retry and cleanup (6710.8114ms)
+✔ Market Impex · one export, scoped polling, signed CSV download without merchant credentials and repeat import (283.8175ms)
+✔ Market Impex · rejects invalid dates, market, account, scope and consent before any request (486.8674ms)
+✔ Market Impex · rejects mismatched status and non-allowlisted download destinations (259.7356ms)
+✔ Market Impex · rejects non-CSV and cross-country content without partial imports (276.082ms)
+✔ Market Impex · daily export requests yesterday in SA and dispatches once after the two-minute retry (251.3244ms)
+✔ Market Impex · require the category in the remote catalog and recreate an expired job (248.0666ms)
+✔ page collector checks the exact secure origin before accessing the DOM (2.275ms)
+✔ page collector reads one rendered NOON report and excludes hidden or unrelated data (1611.3784ms)
+✔ Insights · 三语别名保留原词、来源和分品类名次，新闻不进榜 (22.6842ms)
+✔ Insights · 时间按站点当地日，刷新不能使旧热搜重新变新，练习和市场互相隔离 (0.6807ms)
+✔ Insights · 重复、重叠与历史批次不叠加，广告和搜索不跨口径相加 (2.3953ms)
+✔ Insights · 区间、排名、指数、月均量、增幅、联想及 RSS 下限各自保留口径 (0.7924ms)
+✔ Insights · 优先按 SKU、名称、别名匹配，成本和白牌先过滤，利润未知不当作零 (2.3184ms)
+✔ Insights · 不混合不同型号，过滤应用于完整数据，限制证据和主题返回量 (10.7956ms)
+✔ Insights · 同期 Google TOP 与 RISING 可并存，异词或异期不得拼接增幅 (0.5954ms)
+✔ Insights · 海湾当地午夜的日期列生效，未来发布时间和过期明细不可带入 (0.3937ms)
+✔ Insights · 强新闻、弱热搜和纯曝光不能凭品类、SKU 或匹配商品入榜 (0.6808ms)
+✔ NOON Campaign Queries keeps SKU detail, blanks and zero, and does not count ad views as searches (5.0651ms)
+✔ Vantage Search Terms distinguishes volume, rank, intervals and spiking (1.974ms)
+✔ Arabic, Chinese, Excel dates and custom CSV templates map consistently (2.4287ms)
+✔ Google Trends separates bucket lower bounds, 0-100 scores and growth percentages (0.8258ms)
+✔ country, report dates, units and source errors are explicit and never echo private data (1.9171ms)
+✔ Google Trends RSS requests exactly one fixed URL with a timeout, returns publication times and decodes text (32.7309ms)
+✔ RSS rejects redirects, network errors, wrong country, malformed and oversized bodies (6.8038ms)
+✔ Market ingestion validates scope, units and dates, de-duplicates batches, and withdraws evidence atomically (28.7833ms)
+✔ Only explicit single-run consent permits remote analysis, private fields are excluded, and invalid output is demoted (16.1678ms)
+✔ Inbox and unread badge are market and account scoped, manual digest is idempotent and practice stays separate (25.3873ms)
+✔ Daily dispatch uses local market time, excludes stale refresh failures, retries and sends once daily (36.353ms)
+✔ Disabling an in-flight subscription stops the pending commit and suppresses its digest (5.0306ms)
+▶ F3 · authenticated channel, independent accounts, exports and images
+  ✔ anonymous requests and plaintext rejected (66.958ms)
+  ✔ lists, search, detail, write, export, audit by record (906.2221ms)
+  ✔ private original, thumbnail, final image and source reuse (281.8963ms)
+  ✔ logout, session invalidation, one-time password recovery and hashing (748.5386ms)
+✔ F3 · authenticated channel, independent accounts, exports and images (2957.1587ms)
+✔ market settings resolve environment variables and keep secrets out of permission flags (9.8562ms)
+✔ market settings reject credentials in config, malformed identifiers and untrusted URLs (3.5522ms)
+✔ authorized gateway posts only the requested market and receives a dated, normalized report (74.1643ms)
+✔ Google OAuth and Keyword Planner use separate credentials, language, region, and network (7.063ms)
+✔ Google requests reject malformed and oversized responses without reflecting tokens or provider messages (22.3365ms)
+✔ invalid or sensitive seeds cause no requests and invalid Google metrics never become valid counts (3.3582ms)
+✔ Desktop OAuth · validates owner, state, host and PKCE before saving only the refresh token (46.7864ms)
+✔ Desktop OAuth · cancelled, malformed and unscoped exchanges cannot store credentials (22.9784ms)
+✔ Desktop OAuth · rejects a replay during exchange and discards an in-flight result after disconnect (8.9227ms)
+✔ Desktop OAuth · hosted, multi-owner, sandbox and environment credentials disable the desktop vault (0.4729ms)
+✔ Desktop OAuth · Windows DPAPI persists across sessions, separates owners, replaces and clears data (1892.6202ms)
+✔ NOON 01 · site binding, tenant checks, viewer and immutable revisions (532.9623ms)
+✔ NOON 02 · nine JPEG columns, language, rights, prices, zero and FBN guards (5.1689ms)
+✔ NOON 03 · 10 rows, 8 succeeded, 2 failed, retry only failed and atomic scope validation (267.2901ms)
+✔ NOON 04 · offer status independent of processing, scope and time checks, stock and price files (255.9362ms)
+✔ NOON 05 · CSV and TSV, aliases, malformed, cross-purpose, empty and duplicate headers (8.2455ms)
+✔ NOON 06 · re-capture quotation, carrier scope and nine images (249.6127ms)
+✔ NOON 07 · optional read-only gateway scopes and confirmation (293.3009ms)
+✔ NOON 08 · never-uploaded batch can be voided but received rows cannot be reopened (253.1744ms)
+✔ NOON 09 · cross-site duplicate NIS blocked and sandbox only returns local offers (266.4386ms)
+✔ NOON 10 · checklist is site-specific, rejects stale changes and stores no private fields (281.9149ms)
+✔ NOON verifier performs only login and the two read-only calls, even for write-enabled bindings (26.064ms)
+✔ readiness fails on any unusable NOON binding or missing authorization, never leaking account details (1.4118ms)
+✔ desktop OAuth reads existing credentials without starting, saving, clearing or disconnecting (0.5314ms)
+✔ configured feed verifies both markets for all authorized owners and aggregates failures (0.4381ms)
+✔ misconfiguration, denied access, country mixups, and empty keyword data cannot pass readiness (0.5549ms)
+✔ standalone CLI exits nonzero on absent credentials and redacts config failures without networking (663.3932ms)
+✔ Team boundaries, invitation rotation, read-only role, optimistic concurrency, removal and plan expiry (388.7544ms)
+✔ SKU gallery, price breaks and export preserve minimum order quantities (295.5498ms)
+✔ Five local gateway contracts, two shops, account isolation, ERP confirmation, concurrent duplicate prevention (764.8085ms)
+✔ Cloud enrollment, origin allowlist, encrypted remote session and no config secret in state (931.3175ms)
+✔ Reference rates cache a base only once, enforce currency and freshness (5.4905ms)
+✔ Restore V1-compatible backup with V2 board and draft records, excluding active sessions (1210.9298ms)
+ℹ tests 111
+ℹ suites 0
+ℹ pass 111
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40675.9403
+
+--- check-cloud ---
+PASS local TLS reverse proxy, trusted test certificate, custom HTTPS extension build, registration and encrypted team session
+
+--- browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS MV3 registration, recovery, optional examples
+PASS F5/F6 category subscription, filtering, review, favorites and product handoff
+PASS F2 / F7 validation, units, cost, saved plan, RTL parity
+PASS F1 mixed batch, edit, retry, receipts, logs, download
+PASS F4 all layouts, copy confirmation, image history, preview and download
+PASS F7 all 10 pages in both languages at 4 viewport widths
+PASS MV3 popup, unit/profit tools, active tab single, duplicate, multi-product, manual capture
+PASS relogin, language preference, no page exceptions
+
+--- workspace-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS V2 marketplace selectors and identifiers across 20 offline page fixtures (10 templates x 2 numeral systems)
+PASS V2 owner + independent web member, single invite, four shared products, assignments and RTL board
+PASS V2 store setup, listing drafts, simulated receipt and CSV
+PASS V2 multi-image batch with two separate files in ZIP
+PASS V2 MV3 ProductGroup, variants, tier quantities, gallery and saved detail
+
+--- noon-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS SA / AE storefront setup, English and Arabic draft, GTIN, image and profit
+PASS XLSX template roundtrip preserves instructions, Unicode, leading zeroes, batch + failed-only retry
+PASS CSV prices, TSV FBP quantity, offer diagnostics, RTL, 3 widths and scope change
+PASS isolated seller-page fixture, reordered bilingual headers, no private row data
+
+--- fulfillment-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS DirectShip CSV import/export, isolated demo, five SLA buckets, filter and three viewport widths
+PASS split three items into two carriers, same AWB, one manifest and handover
+PASS explicit zero confirmation, partial customer return, damage note, stock and return layouts
+PASS official mode against in-memory transport, shop confirmation, fresh read, single stock write
+PASS operation log and Arabic RTL, no page exceptions
+
+--- finance-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS finance demo separation, periods, fees, campaigns, Arabic RTL and 390/768/1440 layout
+PASS finance XLSX formula blocked and daily traffic conversion validated
+PASS finance scope rejection, previews, duplicate, CSV export, actual profit 49.00 SAR and reversal to 52.00
+
+--- advisor-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS MV3 assistant intent, ranking, inbox, dedupe, model test using synthetic provider and 3 widths
+PASS MV3 market CSV to draft, NOON handoff, Arabic landing page, opt-in lead, follow-up, won revenue, pause, RTL
+
+--- insights-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS MV3 insights demo list and separation from real data
+PASS MV3 SA consent, CSV dedupe, Arabic aliases, category, cost, margin, product, evidence, export and watch list
+PASS MV3 report dedupe, read state, daily scheduling, SA/AE isolation, RTL and 390/768/1440px
+
+--- edge ---
+Loaded MV3 worker in 159.0.4402.70
+PASS MV3 insights demo list and separation from real data
+PASS MV3 SA consent, CSV dedupe, Arabic aliases, category, cost, margin, product, evidence, export and watch list
+PASS MV3 report dedupe, read state, daily scheduling, SA/AE isolation, RTL and 390/768/1440px
+
+--- package ---
+PASS standalone extension archive and checksum
+PASS MV3 icons, version, privacy and absence of native executables or credential files
+PASS packed NOON store, demo price file, scope and leading zeroes
+PASS packed V2.2 orders, shipment, return and unchanged stock in isolated demo
+PASS packed V2.3 isolated practice books, 7 financial imports, 6 reconciled statements and profit
+PASS packed V2.4 ranked candidates, deduplicated digest, finance tools and optional AI installer
+PASS packed V2.5 isolated keyword collection, scoring, analysis, digest and acknowledgement
+PASS portable entitlement issuance, encrypted redemption and team limits
+PASS directory-specific stop request
+PASS isolated integration sandbox and embedded gateway
+PASS Windows ZIP in isolated Chinese path, portable runtime, encrypted RPC, samples, ONNX, rendering, static files and backup
+
+--- live ---
+PASS Google Trends SA 10 observations 2026-12-18T15:36:49.410Z https://trends.google.com/trending/rss?geo=SA
+PASS local Qwen, grouped digest SA 0 groups, 10 watch topics
+PASS Google Trends AE 10 observations 2026-12-18T15:37:02.558Z https://trends.google.com/trending/rss?geo=AE
+PASS local Qwen, grouped digest AE 0 groups, 10 watch topics
+PASS scheduled SA refresh, local Qwen, one inbox delivery after two scheduler scans
+PASS synthetic commercial topics, local model and product groups
+
+--- gate ---
+Real credential readiness (expected nonzero where credentials are unavailable): exit 1
+NOON 报表目录和仓库　缺授权
+Google Trends SA　通过
+Google Trends AE　通过
+Google Ads SA　缺授权
+Google Ads AE　缺授权

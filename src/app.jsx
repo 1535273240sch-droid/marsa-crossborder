@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
   Sparkles,
+  Radar,
   ChartNoAxesCombined,
   PackageCheck,
   ClipboardList,
@@ -56,8 +57,18 @@ import Finance from './ui/Finance.jsx'
 import './finance.css'
 import Advisor from './ui/Advisor.jsx'
 import './advisor.css'
+import './fog.css'
+import Insights from './ui/Insights.jsx'
+import './insights.css'
 const groups = [
-  ['catalog', ['advisor', Sparkles], ['hot', Compass], ['supply', Layers], ['library', Package]],
+  [
+    'catalog',
+    ['insights', Radar],
+    ['advisor', Sparkles],
+    ['hot', Compass],
+    ['supply', Layers],
+    ['library', Package],
+  ],
   ['tools', ['cost', Calculator], ['shipping', Truck], ['studio', Images]],
   [
     'businessTools',
@@ -241,6 +252,9 @@ function Login({ reload }) {
               <a className="guide-link" href="guide.html" target="_blank" rel="noreferrer">
                 {t('guide')}
               </a>
+              <a className="guide-link" href="privacy.html" target="_blank" rel="noreferrer">
+                {t('privacy')}
+              </a>
             </form>
           )}
         </div>
@@ -274,6 +288,9 @@ function Shell({ page, payload, logout }) {
                 >
                   <Icon size={19} />
                   <span>{t(k)}</span>
+                  {k === 'insights' && !!state.insightBadge?.count && (
+                    <b>{num(state.insightBadge.count)}</b>
+                  )}
                   {k === 'advisor' && !!state.aiBadge?.count && <b>{num(state.aiBadge.count)}</b>}
                   {k === 'hot' && !!unread && <b>{num(unread)}</b>}
                 </button>
@@ -317,7 +334,9 @@ function Shell({ page, payload, logout }) {
           className="workspace"
           key={page + ':' + state.user.id + ':' + (page === 'team' ? state.team?.id || 'new' : '')}
         >
-          {page === 'advisor' ? (
+          {page === 'insights' ? (
+            <Insights />
+          ) : page === 'advisor' ? (
             <Advisor product={payload} />
           ) : ['hot', 'supply', 'library'].includes(page) ? (
             <Catalog page={page} />
@@ -344,7 +363,7 @@ function Shell({ page, payload, logout }) {
           )}
         </div>
       </main>
-      {page !== 'advisor' && (
+      {page !== 'advisor' && page !== 'insights' && (
         <button
           type="button"
           className="a-launch"
