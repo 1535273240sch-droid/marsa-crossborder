@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
+  Sparkles,
   ChartNoAxesCombined,
   PackageCheck,
   ClipboardList,
@@ -53,8 +54,10 @@ import Fulfillment from './ui/Fulfillment.jsx'
 import './fulfillment.css'
 import Finance from './ui/Finance.jsx'
 import './finance.css'
+import Advisor from './ui/Advisor.jsx'
+import './advisor.css'
 const groups = [
-  ['catalog', ['hot', Compass], ['supply', Layers], ['library', Package]],
+  ['catalog', ['advisor', Sparkles], ['hot', Compass], ['supply', Layers], ['library', Package]],
   ['tools', ['cost', Calculator], ['shipping', Truck], ['studio', Images]],
   [
     'businessTools',
@@ -271,6 +274,7 @@ function Shell({ page, payload, logout }) {
                 >
                   <Icon size={19} />
                   <span>{t(k)}</span>
+                  {k === 'advisor' && !!state.aiBadge?.count && <b>{num(state.aiBadge.count)}</b>}
                   {k === 'hot' && !!unread && <b>{num(unread)}</b>}
                 </button>
               ))}
@@ -313,7 +317,9 @@ function Shell({ page, payload, logout }) {
           className="workspace"
           key={page + ':' + state.user.id + ':' + (page === 'team' ? state.team?.id || 'new' : '')}
         >
-          {['hot', 'supply', 'library'].includes(page) ? (
+          {page === 'advisor' ? (
+            <Advisor product={payload} />
+          ) : ['hot', 'supply', 'library'].includes(page) ? (
             <Catalog page={page} />
           ) : page === 'cost' ? (
             <CalculatorView product={payload} />
@@ -338,6 +344,17 @@ function Shell({ page, payload, logout }) {
           )}
         </div>
       </main>
+      {page !== 'advisor' && (
+        <button
+          type="button"
+          className="a-launch"
+          aria-label={t('advisor') + ' · MARSA'}
+          title={t('advisor')}
+          onClick={() => go('advisor')}
+        >
+          <Sparkles size={21} />
+        </button>
+      )}
     </div>
   )
 }

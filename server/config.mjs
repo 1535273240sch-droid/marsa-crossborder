@@ -1,3 +1,4 @@
+import { providers } from './ai-model.mjs'
 import { loadBindings } from './noon-api.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -53,6 +54,7 @@ export function readConfig(
     cfg[name] = { url: u.href, token }
   }
   cfg.noonAccounts = loadBindings(input.noonAccounts)
+  cfg.ai = providers(input.ai, !isolated && !cfg.publicOrigin && input.localAI !== false)
   return cfg
 }
 export function capabilities(cfg) {

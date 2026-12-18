@@ -134,6 +134,18 @@ try {
   console.log(
     'PASS packed V2.3 isolated practice books, 7 financial imports, 6 reconciled statements and profit',
   )
+  const runAI = (op, params = {}) =>
+    call('advisor', { shop: shop.id, rev: 1, demo: true, provider: 'rules', op, ...params })
+  const firstBrief = await runAI('pick', { push: true, rules: { limit: 3 } })
+  assert.equal(firstBrief.result.items.length, 3)
+  assert.equal(firstBrief.inbox.length, 1)
+  assert.equal((await runAI('pick', { push: true, rules: { limit: 3 } })).result.pushed, false)
+  assert.equal((await runAI('ask', { question: '经营利润' })).result.facts.profit, 2975)
+  assert.ok(fs.existsSync(path.join(cwd, '安装本地AI.cmd')))
+  assert.ok(fs.existsSync(path.join(cwd, 'scripts/ai-install.mjs')))
+  console.log(
+    'PASS packed V2.4 ranked candidates, deduplicated digest, finance tools and optional AI installer',
+  )
   const team = await call('team', { op: 'create', title: 'Package verification' })
   const voucherOutput = execFileSync(node, ['--no-warnings', 'scripts/voucher.mjs', '7'], {
     cwd,

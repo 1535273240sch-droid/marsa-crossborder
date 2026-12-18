@@ -1,6 +1,15 @@
 import { readNoonPage } from '../noon-page.mjs'
 import { useState, useEffect } from 'react'
-import { ArrowUpRight, ScanLine, BookmarkPlus, Calculator, Truck, Images, ChevronRight } from 'lucide-react'
+import {
+  Sparkles,
+  ArrowUpRight,
+  ScanLine,
+  BookmarkPlus,
+  Calculator,
+  Truck,
+  Images,
+  ChevronRight,
+} from 'lucide-react'
 import {
   useApp,
   Brand,
@@ -321,6 +330,7 @@ function Capture() {
         <>
           <div className="row wrap shortcuts">
             {[
+              ['advisor', Sparkles],
               ['cost', Calculator],
               ['shipping', Truck],
               ['studio', Images],

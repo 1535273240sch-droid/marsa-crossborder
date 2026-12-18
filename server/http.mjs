@@ -86,6 +86,13 @@ export async function start({
         if (++item.n > 240) return end(429)
       }
     }
+    if (req.url?.startsWith('/interest/')) {
+      try {
+        return await service.leadPage(req, res, end, host)
+      } catch {
+        return end(400)
+      }
+    }
     if (req.method === 'POST' && req.url === '/hooks/noon/fbpi' && config.noonAccounts?.length) {
       if (origin || !req.headers['content-type']?.startsWith('application/json')) return end(403)
       let size = 0
@@ -175,6 +182,7 @@ export async function start({
     async stop() {
       clearInterval(timer)
       await new Promise((done) => server.close(done))
+      service.shutdown()
       store.db.close()
     },
   }

@@ -1,3 +1,4 @@
+import { marketOf } from '../src/advisor.mjs'
 import { fail, strict, hash, now } from './store.mjs'
 import {
   categories,
@@ -351,8 +352,19 @@ export function makeCatalog(s, cfg) {
               .filter((link) => link && link.length <= 1800),
           ),
         ]
+        let market = null
+        if (row.market != null) {
+          try {
+            market = marketOf(row.market)
+            if (!market) bad()
+          } catch {
+            bad()
+          }
+        }
+        // A new market snapshot replaces all previous indicators, including missing values.
         const prod = {
           ...old,
+          market,
           gallery,
           tiers,
           source,

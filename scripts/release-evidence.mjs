@@ -13,10 +13,13 @@ for (const name of [
   'noon-2.1',
   'fulfillment-2.2',
   'finance-2.3',
+  'advisor-2.4',
 ]) {
   const file = 'qa/' + name + '-tests.txt'
   qa[file] = fs.readFileSync(file)
 }
+assert.match(qa['qa/advisor-2.4-tests.txt'].toString(), /PASS packed V2.4/)
+qa['qa/local-model-2.4.txt'] = fs.readFileSync('qa/local-model-2.4.txt')
 assert.match(qa['qa/finance-2.3-tests.txt'].toString(), /PASS packed V2.3/)
 assert.match(qa['qa/fulfillment-2.2-tests.txt'].toString(), /PASS packed V2.2 orders/)
 assert.match(

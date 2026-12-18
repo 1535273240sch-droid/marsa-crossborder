@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { teamService } from './team.mjs'
+import { advisorService } from './advisor.mjs'
 import { financeService } from './finance.mjs'
 import { fulfillmentService } from './fulfillment.mjs'
 import { noonService } from './noon.mjs'
@@ -97,6 +98,7 @@ export function makeService(s, config) {
     noon = noonService(s, config),
     fulfillment = fulfillmentService(s, config, noon),
     finance = financeService(s, config),
+    advisor = advisorService(s, config, catalog, finance),
     daily = dailyRates()
   function log(owner, query = '') {
     return s.rows(
@@ -135,6 +137,8 @@ export function makeService(s, config) {
         return info(owner)
       case 'team':
         return teams.change(owner, data)
+      case 'advisor':
+        return advisor.run(owner, data)
       case 'finance':
         return finance.run(owner, data)
       case 'fulfillment':
@@ -151,6 +155,7 @@ export function makeService(s, config) {
           shops: s.list(owner, 'shop'),
           listings: s.list(owner, 'listing'),
           cfg,
+          aiBadge: advisor.badge(owner),
           products: list(owner, 'product'),
           shipments: list(owner, 'shipment'),
           sheets: list(owner, 'sheet'),
@@ -369,8 +374,10 @@ export function makeService(s, config) {
       }
       case 'badge': {
         const { prefs } = s.user(owner)
+        const a = advisor.badge(owner)
         return {
-          count: list(owner, 'product').filter((p) => eligible(p, prefs) && p.unread).length,
+          ...(a.count ? { ai: a } : {}),
+          count: list(owner, 'product').filter((p) => eligible(p, prefs) && p.unread).length + a.count,
           lang: prefs.lang,
         }
       }
@@ -386,7 +393,10 @@ export function makeService(s, config) {
   }
   return {
     call,
-    poll: () => Promise.all([catalog.poll(), fulfillment.poll(), finance.poll()]),
+    poll: () =>
+      Promise.all([catalog.poll().then(() => advisor.poll()), fulfillment.poll(), finance.poll()]),
+    shutdown: advisor.shutdown,
+    leadPage: advisor.page,
     receiveNoon: fulfillment.receive,
     pollNoon: fulfillment.poll,
   }

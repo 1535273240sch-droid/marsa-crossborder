@@ -92,7 +92,7 @@ export function apiClient(b, timeout, send = fetch) {
         redirect: 'error',
         signal: AbortSignal.timeout(timeout),
         headers: {
-          'User-Agent': 'Marsa/2.3.0',
+          'User-Agent': 'Marsa/2.4.0',
           Accept: 'application/json',
           ...(body ? { 'Content-Type': 'application/json' } : {}),
           ...(login ? {} : { Cookie: cookie }),

@@ -1,0 +1,11 @@
+Loaded MV3 worker in 158.0.8127.109
+Provider: Qwen3-1.7B on 127.0.0.1, temporary SQLite, no external provider
+PASS local Qwen chat + filtered recommendations, answer length 95
+PASS local Qwen Arabic promotion, title length 33
+PASS local Qwen bilingual listing fields handed to NOON editor, title lengths 3 8
+
+Loaded MV3 worker in 158.0.8127.109
+Provider: Qwen3-1.7B on 127.0.0.1, temporary SQLite, no external provider
+PASS local Qwen chat + filtered recommendations, answer length 100
+PASS local Qwen Arabic promotion, title length 36
+PASS local Qwen bilingual listing fields handed to NOON editor, title lengths 3 8

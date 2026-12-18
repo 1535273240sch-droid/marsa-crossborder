@@ -1,8 +1,20 @@
-# 泊岸 MARSA 2.3 · 中阿双语跨境电商运营助手
+# 泊岸 MARSA 2.4 · 中阿双语跨境电商运营助手
 
 在商品页采集不同规格和阶梯价，与同事一起复核货源，按采购量试算到岸成本，再批量制作商品图、准备店铺刊登和跟踪运单。可在 Windows 单机使用，也可将一套服务部署到团队服务器。
 
-**[下载 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.3.0/Marsa-Windows-x64-2.3.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.3.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
+**[下载 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/Marsa-Windows-x64-2.4.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.4.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
+
+## v2.4.0 · AI 管家、获客与选品推送
+
+[演示与使用手册](docs/AI管家使用手册.md) · [模型、榜单与获客页接入](docs/AI管家开发与联调.md) · [实测与截图](docs/AI管家验收记录.md) · [更新说明](docs/releases/v2.4.0.md)
+
+从一句选品要求开始，按成本、重量、预计利润率和竞争筛选商品，在账号内接收选品日报。为候选生成推广内容和英阿刊登草稿，创建咨询表单，跟踪线索到成交。店主也能用自然语言查看已导入的 NOON 经营数据和最新履约快照。
+
+![真实 Qwen3-1.7B 在八件合成商品上的选品结果](docs/验收附件/ai-local.png)
+
+**第一次体验**　解压 Windows 整包，先双击「安装本地AI.cmd」，再双击「启动泊岸.cmd」。在「AI 管家」选择练习数据，载入样例，输入「沙特找出 2 款采购上限 30 元、利润率至少 35% 的白牌商品」。本机使用 Qwen3-1.7B，首次单独下载约 1.1 GB。只用计算和推送可以跳过模型安装。
+
+**使用边界**　本机真实推理、英文和阿文草稿交接、回环 HTTP 榜单与表单流程均已测试。公开包未附真实榜单、客户名单、模型密钥或商户数据。商家需要导入授权数据或接入榜单服务。向外部访客分享咨询页需部署 HTTPS。新增推送面向本账号，不会自动购买广告、群发或写入 NOON。请人工复核模型输出。筛选结果不保证销量。
 
 ## v2.3.0 · NOON 财务对账与经营看板
 
@@ -70,9 +82,9 @@
 
 ## 第一次使用
 
-从 1.0、2.0、2.1 或 2.2 升级请先保留旧包和已校验的数据快照，在新目录恢复副本并重新登录。不要直接覆盖原数据目录。[查看升级步骤](docs/备份与回滚.md)
+从 1.0、2.0、2.1、2.2 或 2.3 升级请先保留旧包和已校验的数据快照，在新目录恢复副本并重新登录。不要直接覆盖原数据目录。[查看升级步骤](docs/备份与回滚.md)
 
-1. 下载上方 **Windows x64 整包**，完整解压到可写的固定目录。包内含运行环境、扩展和本地模型，无需另装 Node.js 或 Python。GitHub 的 Source code 下载项用于开发。
+1. 下载上方 **Windows x64 整包**，完整解压到可写的固定目录。包内含运行环境、扩展、图片处理模型与可选语言模型安装脚本，无需另装 Node.js 或 Python。GitHub 的 Source code 下载项用于开发。
 2. 双击 **启动泊岸.cmd**，保留命令窗口。浏览器将打开[本机工作台](http://127.0.0.1:47821/)。需要图文说明时，打开整包中的 `dist/guide.html`。
 3. 打开 `chrome://extensions/` 或 `edge://extensions/`，启用开发者模式，选择「加载已解压的扩展」，选中整包里直接含 `manifest.json` 的 **dist** 文件夹。固定泊岸到工具栏。
 4. 通过插件注册本地账号，使用至少 10 个字符的密码，另行保存一次性恢复码。演示时勾选「载入验收样例」。网页版与插件可用同一账号，分别登录，共享该账号的业务数据。
@@ -123,6 +135,6 @@ npm.cmd start
 | 立项材料、范围选择、对标差异 | [原始 Word](reference/跨境电商插件开发计划.docx) · [在线阅读](reference/开发计划.md) · [对标分析和原包](reference/README.md) |
 | 接入真实系统 | [接口约定及示例](docs/接口与配置.md) · [配置模板](config.example.json) · [商品 CSV](docs/商品模板.csv) · [物流 CSV](docs/物流模板.csv) |
 | 复核与排查 | [验收记录](docs/验收记录.md) · [原始日志](qa/) · [截图与布局测量](docs/验收附件/) · [已知限制](docs/已知限制.md) |
-| 维护和升级 | [变更记录](CHANGELOG.md) · [备份与回滚](docs/备份与回滚.md) · [附件校验值](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.3.0/SHA256SUMS.txt) · [组件、模型与图片来源](docs/来源与许可.md) |
+| 维护和升级 | [变更记录](CHANGELOG.md) · [备份与回滚](docs/备份与回滚.md) · [附件校验值](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/SHA256SUMS.txt) · [组件、模型与图片来源](docs/来源与许可.md) |
 
 本地服务仅监听 `127.0.0.1:47821`。业务数据按账号逻辑隔离，SQLite 文件没有独立磁盘加密。请保护 Windows 账户和 `data/` 目录，凭据由服务端环境变量提供。不要将本地数据库、密钥、备份或真实订单提交到仓库。

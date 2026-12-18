@@ -204,7 +204,15 @@ function Editor({ shop, row, product, offers, execute, close }) {
   const { t, state, money, go } = useApp()
   const [id, choose] = useState(row?.product || product?.id || state.products[0]?.id)
   const p = state.products.find((x) => x.id === id)
-  const [v, set] = useState(() => row || initial(p || {})),
+  const [v, set] = useState(
+      () =>
+        row || {
+          ...initial(p || {}),
+          ...(product?.id === p?.id && product?.aiShop === shop.id && product.aiCopy
+            ? { ...product.aiCopy, mode: 'new' }
+            : {}),
+        },
+    ),
     [q, search] = useState(''),
     [hint, tell] = useState('')
   const [names, write] = useState({ en: '', ar: '', facts: '' })
@@ -1260,7 +1268,7 @@ function Desk({ shop, product }) {
 export default function Noon({ product }) {
   const { state, go, t } = useApp()
   const shops = state.shops.filter((s) => s.platform === 'Noon')
-  const [id, choose] = useState('')
+  const [id, choose] = useState(product?.aiShop || '')
   const shop = shops.find((s) => s.id === id) || shops[0]
   const p = shop?.noon
   return (

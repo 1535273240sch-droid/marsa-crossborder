@@ -115,7 +115,9 @@ export function noonService(s, config) {
       strict((profile?.rev || 0) === d.rev, 'conflict')
       if (
         profile &&
-        (list('finance').length ||
+        (list('aiCampaign').length ||
+          list('advisor').length ||
+          list('finance').length ||
           list('fulfillment').length ||
           config.noonAccounts?.some((x) => x.shop === shop.id))
       )
