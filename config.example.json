@@ -4,6 +4,7 @@
   "ttl": 24,
   "timeout": 12000,
   "admin": "",
+  "noonAccounts": [],
   "noon": { "url": "", "tokenEnv": "MARSA_NOON_TOKEN" },
   "erp": { "url": "", "tokenEnv": "MARSA_ERP_TOKEN" },
   "warehouse": { "url": "", "tokenEnv": "MARSA_WAREHOUSE_TOKEN" },

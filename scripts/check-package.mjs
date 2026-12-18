@@ -94,6 +94,27 @@ try {
   assert.deepEqual(check.cells, [['SA', '001', 'DEMO-1', '45']])
   assert.equal(check.batch.demo, true)
   console.log('PASS packed NOON store, demo price file, scope and leading zeroes')
+  const ops = (op, rev, more = {}) =>
+    call('fulfillment', { op, rev, shop: shop.id, scope: 1, channel: 'demo', confirm: true, ...more })
+  const initial = await ops('seed', 0)
+  assert.equal(initial.orders.length, 5)
+  const sent = await ops('ship', initial.rev, {
+    order: 'TEST-1000',
+    nr: 'BOX1',
+    carrier: 'demo',
+    awb: 'T1',
+    lines: ['I00'],
+  })
+  const returned = await ops('receive', sent.rev, {
+    nr: 'R1',
+    shipment: 'BOX1',
+    lines: ['I00'],
+    barcode: 'B1',
+    type: 'delivery',
+  })
+  assert.equal(returned.returns[0].shipment, 'BOX1')
+  assert.equal(returned.stock[0].qty, 12)
+  console.log('PASS packed V2.2 orders, shipment, return and unchanged stock in isolated demo')
   const team = await call('team', { op: 'create', title: 'Package verification' })
   const voucherOutput = execFileSync(node, ['--no-warnings', 'scripts/voucher.mjs', '7'], {
     cwd,

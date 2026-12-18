@@ -1,6 +1,8 @@
+import fulfillmentMessages from './fulfillment-i18n.mjs'
 import noonMessages from './noon-i18n.mjs'
 const dictionary = {
   ...noonMessages,
+  ...fulfillmentMessages,
   teamBring: ['保存到我的商品库', 'الحفظ في مكتبتي'],
   cloudJoin: ['创建团队服务账号', 'إنشاء حساب على الخادم'],
   cloudAccount: ['服务账号', 'حساب الخادم'],

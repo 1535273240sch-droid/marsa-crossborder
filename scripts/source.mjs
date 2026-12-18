@@ -22,6 +22,7 @@ for (const entry of [
   'CONTRIBUTING.md',
   'qa/cloud-tests.txt',
   'qa/noon-2.1-tests.txt',
+  'qa/fulfillment-2.2-tests.txt',
   'src',
   'server',
   'tests',

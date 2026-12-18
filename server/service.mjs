@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { teamService } from './team.mjs'
+import { fulfillmentService } from './fulfillment.mjs'
 import { noonService } from './noon.mjs'
 import { commerce, dailyRates } from './commerce.mjs'
 import {
@@ -93,6 +94,7 @@ export function makeService(s, config) {
   const teams = teamService(s, catalog),
     selling = commerce(s, config, teams),
     noon = noonService(s, config),
+    fulfillment = fulfillmentService(s, config, noon),
     daily = dailyRates()
   function log(owner, query = '') {
     return s.rows(
@@ -131,6 +133,8 @@ export function makeService(s, config) {
         return info(owner)
       case 'team':
         return teams.change(owner, data)
+      case 'fulfillment':
+        return fulfillment.run(owner, data)
       case 'noon':
         return noon(owner, data)
       case 'commerce':
@@ -376,5 +380,10 @@ export function makeService(s, config) {
         fail('invalid')
     }
   }
-  return { call, poll: catalog.poll }
+  return {
+    call,
+    poll: () => Promise.all([catalog.poll(), fulfillment.poll()]),
+    receiveNoon: fulfillment.receive,
+    pollNoon: fulfillment.poll,
+  }
 }

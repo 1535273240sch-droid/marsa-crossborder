@@ -95,7 +95,8 @@ export function commerce(s, config, teams) {
       s.get(owner, 'shop', d.id)
       strict(
         !s.list(owner, 'listing').some((x) => x.shop === d.id) &&
-          !['noonItem', 'noonOffer', 'noonBatch'].some((k) =>
+          !config.noonAccounts?.some((b) => b.shop === d.id) &&
+          !['noonItem', 'noonOffer', 'noonBatch', 'fulfillment', 'noonEvent'].some((k) =>
             s.list(owner, k).some((x) => x.shop === d.id),
           ),
         'locked',

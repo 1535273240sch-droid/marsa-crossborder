@@ -70,6 +70,7 @@ for (const file of [
   'package.json',
   'src/domain.mjs',
   'src/noon.mjs',
+  'src/fulfillment.mjs',
   'scripts/backup.mjs',
   'scripts/voucher.mjs',
   'scripts/sandbox.mjs',

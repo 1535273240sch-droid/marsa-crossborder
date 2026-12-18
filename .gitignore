@@ -10,3 +10,5 @@ config.local.json
 qa/run/
 qa/products/
 *.pem
+noon_credentials*.json
+**/noon-service-account*.json

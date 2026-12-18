@@ -1,3 +1,4 @@
+import { loadBindings } from './noon-api.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -51,6 +52,7 @@ export function readConfig(
     if (obj.tokenEnv && !token) throw Error('Missing secret for ' + name)
     cfg[name] = { url: u.href, token }
   }
+  cfg.noonAccounts = loadBindings(input.noonAccounts)
   return cfg
 }
 export function capabilities(cfg) {

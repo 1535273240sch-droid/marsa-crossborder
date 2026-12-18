@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 export const shots = path.resolve('qa/run')
-export async function harness(run) {
+export async function harness(run, fixture = {}) {
   fs.mkdirSync(shots, { recursive: true })
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-browser-'))
   const extension = fs.realpathSync(process.env.MARSA_DIST || 'dist')
@@ -15,7 +15,7 @@ export async function harness(run) {
   const app = await start({
     dir: path.join(temp, 'data'),
     schedule: false,
-    config: readConfig('config.example.json', { isolated: true }),
+    config: { ...readConfig('config.example.json', { isolated: true }), ...fixture },
   })
   const errors = []
   let ctx, page

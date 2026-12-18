@@ -46,7 +46,7 @@ export async function start({
       res.writeHead(status, { 'Content-Type': type })
       res.end(body)
     }
-    const host = '127.0.0.1:' + server.address().port
+    const host = '127.0.0.1:' + req.socket.localPort
     const origin = req.headers.origin
     if (
       (req.headers.host !== host &&
@@ -84,6 +84,26 @@ export async function start({
         }
         bursts.set(ip, item)
         if (++item.n > 240) return end(429)
+      }
+    }
+    if (req.method === 'POST' && req.url === '/hooks/noon/fbpi' && config.noonAccounts?.length) {
+      if (origin || !req.headers['content-type']?.startsWith('application/json')) return end(403)
+      let size = 0
+      const parts = []
+      try {
+        for await (const part of req) {
+          size += part.length
+          if (size > 65536) return end(413)
+          parts.push(part)
+        }
+        service.receiveNoon(JSON.parse(Buffer.concat(parts).toString()), req.headers['x-marsa-hook'])
+        end(200, '{}', 'application/json')
+        if (schedule) setImmediate(() => service.pollNoon().catch(() => {}))
+        return
+      } catch (e) {
+        return end(
+          e.publicCode === 'forbidden' ? 403 : e.publicCode || e.name === 'SyntaxError' ? 400 : 503,
+        )
       }
     }
     if (req.method === 'GET') {

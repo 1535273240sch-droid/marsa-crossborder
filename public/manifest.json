@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "泊岸 MARSA · 跨境运营助手",
-  "description": "选品采集、成本核算、物流同步和本地商品图制作。中文与沙特阿拉伯语界面。",
-  "version": "2.1.0",
+  "description": "选品采集、成本核算、NOON 刊登、订单履约、库存与退货管理、本地商品图制作。中文与沙特阿拉伯语界面。",
+  "version": "2.2.0",
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "host_permissions": ["http://127.0.0.1/*"],
   "background": { "service_worker": "worker.js" },

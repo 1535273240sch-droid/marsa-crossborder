@@ -113,6 +113,8 @@ export function noonService(s, config) {
         'nScope',
       )
       strict((profile?.rev || 0) === d.rev, 'conflict')
+      if (profile && (list('fulfillment').length || config.noonAccounts?.some((x) => x.shop === shop.id)))
+        fail('locked')
       if (profile && (list('noonItem').length || list('noonOffer').length || batches().length))
         strict(false, 'locked')
       strict(
