@@ -76,7 +76,27 @@ export function parseRows(data) {
   }
   return data.items
 }
+function trackingRef(row, sample = false) {
+  return hash(
+    JSON.stringify([sample ? 'demo' : 'live', row.carrier.toUpperCase(), row.tracking.toUpperCase()]),
+  )
+}
 export function makeShipping(s, cfg) {
+  // Re-index legacy tracking numbers without changing outstanding gateway retries.
+  s.transaction(() => {
+    for (const row of s.rows("SELECT id,owner,content,ref FROM records WHERE kind='shipment'")) {
+      const item = JSON.parse(row.content)
+      if (!item.tracking) continue
+      const key = trackingRef(item, item.sample)
+      if (key !== row.ref)
+        s.run(
+          'UPDATE records SET ref=?,content=? WHERE id=?',
+          key,
+          JSON.stringify({ ...item, legacyKey: !!item.target }),
+          row.id,
+        )
+    }
+  })
   function create(owner, data, sample = false) {
     const items = parseRows(data)
     strict(
@@ -94,9 +114,7 @@ export function makeShipping(s, cfg) {
         const entry = Object.fromEntries(
           ['order', 'tracking', 'carrier', 'warehouse', 'qty'].map((k) => [k, text(row[k], 150)]),
         )
-        const ref = entry.tracking
-          ? hash([sample ? 'demo' : 'live', entry.tracking.toUpperCase()].join('|'))
-          : randomUUID()
+        const ref = entry.tracking ? trackingRef(entry, sample) : randomUUID()
         const old = s.byRef(owner, 'shipment', ref)
         if (old) {
           results.push({ ...old, duplicate: true })
@@ -119,9 +137,7 @@ export function makeShipping(s, cfg) {
     strict(['failed', 'unsynced'].includes(row.status) && !row.locked, 'locked')
     const next = { ...row, status: 'unsynced', error: null }
     for (const key of ['order', 'tracking', 'carrier', 'warehouse', 'qty']) next[key] = text(data[key], 150)
-    const ref = next.tracking
-      ? hash([row.sample ? 'demo' : 'live', next.tracking.toUpperCase()].join('|'))
-      : randomUUID()
+    const ref = next.tracking ? trackingRef(next, row.sample) : randomUUID()
     const old = s.byRef(owner, 'shipment', ref)
     strict(!old || old.id === row.id, 'duplicate')
     next.errors = shipmentErrors(next)
@@ -138,7 +154,9 @@ export function makeShipping(s, cfg) {
     const errors = shipmentErrors(item)
     const local = item.sample || !cfg.warehouse
     const target = hash(local ? 'local' : cfg.warehouse.url)
-    const key = hash([owner, target, item.sample ? 'demo' : 'real', item.tracking.toUpperCase()].join('|'))
+    const key = item.legacyKey
+      ? hash([owner, target, item.sample ? 'demo' : 'real', item.tracking.toUpperCase()].join('|'))
+      : hash(JSON.stringify([owner, target, trackingRef(item, item.sample)]))
     const save = (more) => s.save(owner, 'shipment', { ...item, errors, local, ...more })
     if (item.target && item.target !== target) fail('changedTarget')
     if (Object.keys(errors).length) {
@@ -290,7 +308,7 @@ export function makeCatalog(s, cfg) {
             ? Date.parse(sourceTime) + cfg.ttl * 3600000
             : null
         if (expiry !== null && !Number.isFinite(expiry)) bad()
-        if (old && channel === 'capture') {
+        if (old && channel === 'capture' && old.channel !== 'capture') {
           if (!old.saved) s.save(owner, 'product', { ...old, saved: true })
           s.audit(owner, old.id, 'captured', 'duplicateItem')
           updated++
@@ -328,7 +346,7 @@ export function makeCatalog(s, cfg) {
         const gallery = [
           ...new Set(
             (Array.isArray(row.gallery) ? row.gallery : text(row.gallery, 15000).split(' | '))
-              .slice(0, 8)
+              .slice(0, 9)
               .map((link) => safeUrl(link, true))
               .filter((link) => link && link.length <= 1800),
           ),
@@ -365,6 +383,17 @@ export function makeCatalog(s, cfg) {
               : safeUrl(row.image, true).slice(0, 1800),
           ...(sample ? { arabic: row.arabic, arabicSpec: row.arabicSpec } : {}),
           saved: old?.saved ?? ['capture', 'manual'].includes(channel),
+        }
+        if (old && channel === 'capture') {
+          // Merge only source quotation and media; retain curated copy & reviews.
+          const quote = price == null ? {} : { price, currency, max, tiers, moq, sourceTime }
+          Object.assign(prod, old, quote, {
+            saved: true,
+            gallery: gallery.length ? gallery : old.gallery,
+            image: prod.image || old.image,
+          })
+          if (price != null && (price !== old.price || currency !== old.currency))
+            prod.previousQuote = { price: old.price, currency: old.currency, at: old.sourceTime }
         }
         if (eligible(prod, prefs) && !prod.pushedAt) {
           prod.pushedAt = now()

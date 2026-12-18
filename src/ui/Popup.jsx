@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { readNoonPage } from '../noon-page.mjs'
+import { useState, useEffect } from 'react'
 import { ArrowUpRight, ScanLine, BookmarkPlus, Calculator, Truck, Images, ChevronRight } from 'lucide-react'
 import {
   useApp,
@@ -104,6 +105,24 @@ function Capture() {
     [msg, notify] = useState(''),
     [busy, loading] = useState(false)
   const p = items[index]
+  const [seller, context] = useState(null)
+  useEffect(() => {
+    chrome.tabs
+      .query({ active: true, currentWindow: true })
+      .then(([tab]) => {
+        if (/^https:\/\/[a-z0-9-]+\.noon\.partners\//i.test(tab?.url || '')) context({ page: 'nPanel' })
+      })
+      .catch(() => {})
+  }, [])
+  async function inspect() {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readNoonPage })
+      context(res.result || { page: 'nPanel', unknown: true })
+    } catch {
+      context({ page: 'nPanel', unknown: true })
+    }
+  }
   function manual() {
     setItems([
       {
@@ -195,6 +214,35 @@ function Capture() {
   const latest = state.products.filter((x) => x.channel === 'capture').slice(0, 3)
   return (
     <div className="stack compact">
+      {seller && (
+        <section className="stack compact noon-context">
+          <h3>NOON · {t(seller.page)}</h3>
+          <small>{t('nPage')}</small>
+          <Button variant="primary" icon={ScanLine} onClick={inspect}>
+            {t('nRead')}
+          </Button>
+          {(seller.unknown || seller.denied || seller.busy) && (
+            <Notice error>{t(seller.denied ? 'forbidden' : seller.busy ? 'loading' : 'nNoTable')}</Notice>
+          )}
+          {seller.cols && (
+            <>
+              <small>{seller.cols.join(' · ')}</small>
+              <b>
+                {t('nRows')} {seller.count}
+              </b>
+              {seller.needsAttention != null && (
+                <small>
+                  {t('nUnknown')} · {seller.needsAttention}
+                </small>
+              )}
+            </>
+          )}
+          <Button onClick={() => openApp('noon')}>{t('noon')}</Button>
+          <Button onClick={() => openApp(seller.page === 'nOrder' ? 'shipping' : 'cost')}>
+            {t(seller.page === 'nOrder' ? 'shipping' : 'cost')}
+          </Button>
+        </section>
+      )}
       <p>{t('grabHint')}</p>
       <div className="row">
         <Button className="grow" variant="primary" icon={ScanLine} onClick={grab} busy={busy}>

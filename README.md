@@ -1,12 +1,25 @@
-# 泊岸 MARSA 2.0 · 中阿双语跨境电商运营助手
+# 泊岸 MARSA 2.1 · 中阿双语跨境电商运营助手
 
 在商品页采集不同规格和阶梯价，与同事一起复核货源，按采购量试算到岸成本，再批量制作商品图、准备店铺刊登和跟踪运单。可在 Windows 单机使用，也可将一套服务部署到团队服务器。
 
-**[下载 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.0.0/Marsa-Windows-x64-2.0.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.0.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
+**[下载 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.1.0/Marsa-Windows-x64-2.1.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.1.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
 
-> **v2.0.0 · 团队协作版**　[两人如何一起使用](docs/V2部署与联调.md) · [一起开发](CONTRIBUTING.md) · [查看首版](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v1.0.0)
+## v2.1.0 · NOON 刊登工作台
+
+[从一只马克杯开始试用](docs/NOON使用手册.md) · [开发与接口](docs/NOON开发与联调.md) · [验收记录](docs/NOON验收记录.md) · [更新说明](docs/releases/v2.1.0.md)
+
+![双站点 NOON 刊登工作台，使用合成数据](docs/验收附件/noon-home.png)
+
+1. 在店铺管理中添加 Noon 档案，分别绑定沙特 SAR 和阿联酋 AED，核对项目、合作伙伴、站点与仓库。开店核对清单只保存进度。
+2. 从商品库准备新品或匹配已有平台 SKU，确认品牌与内容许可，编排 1–9 张图，编辑英阿内容，按站点试算正常价和活动价利润。
+3. 选择当次的空白模板，检查必填属性和逐行预览，再生成 NIS 建品、调价或 FBP 毛库存副本。支持 CSV、TSV、普通 XLSX，FBN 不出卖家仓库存表。
+4. 运营人员在 Seller Lab 手工上传并核实结果。回导后只重做失败行，可分别查看卖家启用、实际上线、净库存、质检和异常原因。平台处理成功和实际上架分开统计。
+
+**使用边界**　验收采用本地合成数据与模拟网关。没有连接真实店铺写接口。平台模板、品类许可和上架结果需要用授权店铺复核。标记为 TEST 的文件只用于练习。公开仓库不包含商户登录资料、真实报表和后台截图。
+
+> **沿用 v2.0.0 团队协作功能**　[两人如何一起使用](docs/V2部署与联调.md) · [一起开发](CONTRIBUTING.md) · [查看首版](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v1.0.0)
 >
-> F1–F7 均有可运行实现，23 项服务与业务测试、13 组浏览器流程及 80 组布局检查通过。正式中转仓、1688、爆款榜单和 ERP 仍需适配业务方的授权接口。**`TEST-` 回执只对应本地测试。**
+> F1–F7 均有可运行实现，基础功能和 NOON 专项测试结果见[本版验收记录](docs/NOON验收记录.md)。正式中转仓、1688、爆款榜单和 ERP 仍需适配业务方的授权接口。**`TEST-` 回执只对应本地测试。**
 
 ![两名运营人员在团队看板上分配商品复核任务](docs/验收附件/team-board.png)
 
@@ -29,7 +42,7 @@
 
 ## 第一次使用
 
-从 1.0 升级请先保留旧包和已校验的数据快照，在新目录恢复副本并重新登录。不要直接覆盖原数据目录。[查看升级步骤](docs/备份与回滚.md)
+从 1.0 或 2.0 升级请先保留旧包和已校验的数据快照，在新目录恢复副本并重新登录。不要直接覆盖原数据目录。[查看升级步骤](docs/备份与回滚.md)
 
 1. 下载上方 **Windows x64 整包**，完整解压到可写的固定目录。包内含运行环境、扩展和本地模型，无需另装 Node.js 或 Python。GitHub 的 Source code 下载项用于开发。
 2. 双击 **启动泊岸.cmd**，保留命令窗口。浏览器将打开[本机工作台](http://127.0.0.1:47821/)。需要图文说明时，打开整包中的 `dist/guide.html`。
@@ -82,6 +95,6 @@ npm.cmd start
 | 立项材料、范围选择、对标差异 | [原始 Word](reference/跨境电商插件开发计划.docx) · [在线阅读](reference/开发计划.md) · [对标分析和原包](reference/README.md) |
 | 接入真实系统 | [接口约定及示例](docs/接口与配置.md) · [配置模板](config.example.json) · [商品 CSV](docs/商品模板.csv) · [物流 CSV](docs/物流模板.csv) |
 | 复核与排查 | [验收记录](docs/验收记录.md) · [原始日志](qa/) · [截图与布局测量](docs/验收附件/) · [已知限制](docs/已知限制.md) |
-| 维护和升级 | [变更记录](CHANGELOG.md) · [备份与回滚](docs/备份与回滚.md) · [附件校验值](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.0.0/SHA256SUMS.txt) · [组件、模型与图片来源](docs/来源与许可.md) |
+| 维护和升级 | [变更记录](CHANGELOG.md) · [备份与回滚](docs/备份与回滚.md) · [附件校验值](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.1.0/SHA256SUMS.txt) · [组件、模型与图片来源](docs/来源与许可.md) |
 
 本地服务仅监听 `127.0.0.1:47821`。业务数据按账号逻辑隔离，SQLite 文件没有独立磁盘加密。请保护 Windows 账户和 `data/` 目录，凭据由服务端环境变量提供。不要将本地数据库、密钥、备份或真实订单提交到仓库。

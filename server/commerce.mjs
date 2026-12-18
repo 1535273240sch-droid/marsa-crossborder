@@ -93,7 +93,13 @@ export function commerce(s, config, teams) {
     strict(typeof d.id === 'string')
     if (d.op === 'removeShop') {
       s.get(owner, 'shop', d.id)
-      strict(!s.list(owner, 'listing').some((x) => x.shop === d.id), 'locked')
+      strict(
+        !s.list(owner, 'listing').some((x) => x.shop === d.id) &&
+          !['noonItem', 'noonOffer', 'noonBatch'].some((k) =>
+            s.list(owner, k).some((x) => x.shop === d.id),
+          ),
+        'locked',
+      )
       s.remove(owner, 'shop', d.id)
       return true
     }

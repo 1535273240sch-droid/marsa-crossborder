@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
+  ClipboardList,
   Users,
   Store,
   Compass,
@@ -44,10 +45,12 @@ import './style.css'
 import './screens.css'
 import { Team, Stores } from './ui/Workspace.jsx'
 import './workspace.css'
+import Noon from './ui/Noon.jsx'
+import './noon.css'
 const groups = [
   ['catalog', ['hot', Compass], ['supply', Layers], ['library', Package]],
   ['tools', ['cost', Calculator], ['shipping', Truck], ['studio', Images]],
-  ['businessTools', ['team', Users], ['stores', Store]],
+  ['businessTools', ['team', Users], ['stores', Store], ['noon', ClipboardList]],
   ['system', ['logs', ScrollText], ['settings', Settings]],
 ]
 const pages = groups.flatMap((g) => g.slice(1).map((i) => i[0]))
@@ -309,6 +312,8 @@ function Shell({ page, payload, logout }) {
             <Team />
           ) : page === 'stores' ? (
             <Stores />
+          ) : page === 'noon' ? (
+            <Noon product={payload} />
           ) : page === 'logs' ? (
             <Logs />
           ) : (

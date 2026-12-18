@@ -21,7 +21,7 @@ export async function startSandbox({ port = 47822, file = ':memory:' } = {}) {
     if (
       req.method !== 'POST' ||
       req.headers.origin ||
-      req.headers.host !== '127.0.0.1:' + server.address().port
+      req.headers.host !== '127.0.0.1:' + req.socket.localPort
     )
       return end(403)
     const user = req.headers['x-marsa-user']
@@ -53,6 +53,35 @@ export async function startSandbox({ port = 47822, file = ':memory:' } = {}) {
         const row = get.get(id)
         if (row.payload !== payload) return end(409)
         return end(200, { ok: true, receipt: row.receipt })
+      }
+      if (req.url === '/noon') {
+        const { operation, profile, partner_skus } = data
+        if (
+          operation !== 'offers' ||
+          !profile ||
+          !Array.isArray(partner_skus) ||
+          !partner_skus.length ||
+          partner_skus.length > 500
+        )
+          return end(422)
+        return end(200, {
+          ok: true,
+          rows: partner_skus.map((k, i) => ({
+            country_code: profile.country,
+            id_partner: profile.partner,
+            partner_sku: k,
+            business_model: profile.model,
+            offer_code: 'LAB-' + k,
+            currency: profile.country === 'AE' ? 'AED' : 'SAR',
+            price: String(39 + i),
+            observed_at: now,
+            is_active: 'true',
+            live_status: i % 2 ? 'false' : 'true',
+            active_net_stock: i % 2 ? '0' : '12',
+            offer_issues: i % 2 ? 'SANDBOX · Stock' : '',
+            qc_status: 'SANDBOX',
+          })),
+        })
       }
       if (req.url === '/exchange') {
         if (data.from !== 'CNY' || data.to !== 'SAR') return end(422)
@@ -91,7 +120,7 @@ export async function startSandbox({ port = 47822, file = ':memory:' } = {}) {
   await new Promise((ok, fail) => server.once('error', fail).listen(port, '127.0.0.1', ok))
   const base = 'http://127.0.0.1:' + server.address().port
   const endpoints = Object.fromEntries(
-    ['hot', 'supply', 'warehouse', 'exchange', 'erp'].map((k) => [k, { url: base + '/' + k }]),
+    ['hot', 'supply', 'warehouse', 'exchange', 'erp', 'noon'].map((k) => [k, { url: base + '/' + k }]),
   )
   return {
     endpoints,

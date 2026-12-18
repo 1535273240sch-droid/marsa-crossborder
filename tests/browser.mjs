@@ -6,8 +6,12 @@ import { messages } from '../src/i18n.mjs'
 await harness(async ({ ctx, base, page: p, app, shot, errors, worker }) => {
   const btn = (name, root = p) => root.getByRole('button', { name, exact: true })
   const nav = (key) => p.locator('[data-page=' + key + ']').click()
-  const count = async (selector, n) => {
-    await p.waitForFunction(([sel, want]) => document.querySelectorAll(sel).length === want, [selector, n])
+  const count = async (selector, n, timeout) => {
+    await p.waitForFunction(
+      ([sel, want]) => document.querySelectorAll(sel).length === want,
+      [selector, n],
+      { timeout },
+    )
   }
   const fill = async (vals) => {
     for (const [k, v] of Object.entries(vals)) await p.locator('input[name=' + k + ']').fill(String(v))
@@ -127,7 +131,8 @@ await harness(async ({ ctx, base, page: p, app, shot, errors, worker }) => {
   }
   const submit = async (n) => {
     await btn('生成图片').click()
-    await count('.job .tag.ok', n)
+    // First CPU inference also loads the local segmentation model.
+    await count('.job .tag.ok', n, 45000)
   }
   await pick(0)
   await submit(1)

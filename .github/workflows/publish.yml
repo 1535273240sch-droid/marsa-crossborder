@@ -1,0 +1,66 @@
+name: Publish verified Windows package
+on:
+  push:
+    branches: [main]
+    paths: ['docs/releases/v2.1.0.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-marsa-2-1-0
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: node -e "require('node:assert').equal(require('./package.json').version,'2.1.0')"
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:cloud
+      - run: npx playwright install chromium
+      - run: npm run e2e
+      - run: npm run pack
+      - run: node --no-warnings scripts/check-package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marsa-2-1-0
+          if-no-files-found: error
+          retention-days: 5
+          path: |
+            release/Marsa-Windows-x64-2.1.0.zip
+            release/Marsa-Extension-2.1.0.zip
+            release/SHA256SUMS.txt
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: marsa-2-1-0
+          path: release
+      - name: Publish once, never replace existing files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          gh release create v2.1.0 Marsa-Windows-x64-2.1.0.zip Marsa-Extension-2.1.0.zip SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "泊岸 MARSA v2.1.0 · NOON 刊登工作台" \
+            --notes-file ../docs/releases/v2.1.0.md

@@ -35,7 +35,7 @@ export function readConfig(
     cfg.publicOrigin = origin.origin
     cfg.signup = process.env.MARSA_SIGNUP_CODE
   }
-  for (const name of ['warehouse', 'hot', 'supply', 'exchange', 'erp']) {
+  for (const name of ['warehouse', 'hot', 'supply', 'exchange', 'erp', 'noon']) {
     const obj = input[name]
     if (!obj?.url) continue
     const u = new URL(obj.url)

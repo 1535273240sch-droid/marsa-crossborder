@@ -69,6 +69,7 @@ for (const file of [
   'config.example.json',
   'package.json',
   'src/domain.mjs',
+  'src/noon.mjs',
   'scripts/backup.mjs',
   'scripts/voucher.mjs',
   'scripts/sandbox.mjs',

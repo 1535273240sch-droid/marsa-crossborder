@@ -239,6 +239,7 @@ function Detail({ p, close }) {
         {['capture', 'manual'].includes(p.channel) && (
           <ConfirmRemove kind="product" id={p.id} onDone={close} />
         )}
+        <Button onClick={() => go('noon', p)}>{t('noon')}</Button>
         <Button icon={ImagePlus} onClick={() => go('studio', p)}>
           {t('toStudio')}
         </Button>

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { teamService } from './team.mjs'
+import { noonService } from './noon.mjs'
 import { commerce, dailyRates } from './commerce.mjs'
 import {
   makeCatalog,
@@ -91,6 +92,7 @@ export function makeService(s, config) {
   const cfg = capabilities(config)
   const teams = teamService(s, catalog),
     selling = commerce(s, config, teams),
+    noon = noonService(s, config),
     daily = dailyRates()
   function log(owner, query = '') {
     return s.rows(
@@ -129,6 +131,8 @@ export function makeService(s, config) {
         return info(owner)
       case 'team':
         return teams.change(owner, data)
+      case 'noon':
+        return noon(owner, data)
       case 'commerce':
         return selling(owner, data)
       case 'state':
@@ -309,7 +313,12 @@ export function makeService(s, config) {
         strict(['shipment', 'product', 'sheet'].includes(kind))
         const row = s.get(owner, kind, id)
         if (kind === 'shipment') strict(!row.locked && row.status !== 'syncing', 'locked')
-        if (kind === 'product') strict(['manual', 'capture'].includes(row.channel), 'locked')
+        if (kind === 'product')
+          strict(
+            ['manual', 'capture'].includes(row.channel) &&
+              !s.list(owner, 'noonItem').some((r) => r.product === id),
+            'locked',
+          )
         s.remove(owner, kind, id)
         s.audit(owner, id, 'removed', kind)
         return true

@@ -1,0 +1,80 @@
+--- tests ---
+✔ Verified backup from running WAL database, session exclusion, integrity guard, rollback and undo (307.889ms)
+✔ F1 · single and mixed batches, validation, per-row correction, duplicate receipt protection (80.244ms)
+✔ F1 · external contract, late response, 429, malformed receipt, concurrent submit and safe retry (357.1371ms)
+✔ F5 + F6 · scheduled connector, dedup, eligibility, unsubscribe, delisting, expiry and cached fallback (65.6725ms)
+✔ F2 / F5 · rate provider and hot feed reject malformed data, fail closed on import (31.8882ms)
+✔ F1 · private test records require an explicit transfer, built-in samples never leave the device (29.0409ms)
+✔ F2 · dimensional weight, freight, tax, conversion and profit (hand-calculated) (11.5318ms)
+✔ F2 · actual weight, unit conversion, rounding, minimums and zero sales (1.6658ms)
+✔ F2 · invalid input, precision and boundaries (1.7253ms)
+✔ F6 · brand evidence, review override and safe imports (1.4024ms)
+✔ F7 · bilingual dictionary, Gregorian dates, localized money, same numerical results (55.155ms)
+✔ F4 · real photos, source size, white corners, two scenes, Arabic, ordered grid, failed retry and cleanup (9842.9106ms)
+▶ F3 · authenticated channel, independent accounts, exports and images
+  ✔ anonymous requests and plaintext rejected (80.5558ms)
+  ✔ lists, search, detail, write, export, audit by record (1362.4807ms)
+  ✔ private original, thumbnail, final image and source reuse (418.3222ms)
+  ✔ logout, session invalidation, one-time password recovery and hashing (1029.1997ms)
+✔ F3 · authenticated channel, independent accounts, exports and images (4154.1177ms)
+✔ NOON 01 · site binding, tenant checks, viewer and immutable revisions (933.6057ms)
+✔ NOON 02 · nine JPEG columns, language, rights, prices, zero and FBN guards (9.137ms)
+✔ NOON 03 · 10 rows, 8 succeeded, 2 failed, retry only failed and atomic scope validation (744.741ms)
+✔ NOON 04 · offer status independent of processing, scope and time checks, stock and price files (351.0439ms)
+✔ NOON 05 · CSV and TSV, aliases, malformed, cross-purpose, empty and duplicate headers (12.641ms)
+✔ NOON 06 · re-capture quotation, carrier scope and nine images (333.27ms)
+✔ NOON 07 · optional read-only gateway scopes and confirmation (393.4701ms)
+✔ NOON 08 · never-uploaded batch can be voided but received rows cannot be reopened (341.693ms)
+✔ NOON 09 · cross-site duplicate NIS blocked and sandbox only returns local offers (388.6408ms)
+✔ NOON 10 · checklist is site-specific, rejects stale changes and stores no private fields (365.4354ms)
+✔ Team boundaries, invitation rotation, read-only role, optimistic concurrency, removal and plan expiry (488.7793ms)
+✔ SKU gallery, price breaks and export preserve minimum order quantities (343.4846ms)
+✔ Five local gateway contracts, two shops, account isolation, ERP confirmation, concurrent duplicate prevention (859.9516ms)
+✔ Cloud enrollment, origin allowlist, encrypted remote session and no config secret in state (534.2428ms)
+✔ Reference rates cache a base only once, enforce currency and freshness (1.8742ms)
+✔ Restore V1-compatible backup with V2 board and draft records, excluding active sessions (862.5817ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25820.9244
+
+--- check-cloud ---
+PASS local TLS reverse proxy, trusted test certificate, custom HTTPS extension build, registration and encrypted team session
+
+--- browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS MV3 registration, recovery, optional examples
+PASS F5/F6 category subscription, filtering, review, favorites and product handoff
+PASS F2 / F7 validation, units, cost, saved plan, RTL parity
+PASS F1 mixed batch, edit, retry, receipts, logs, download
+PASS F4 all layouts, copy confirmation, image history, preview and download
+PASS F7 all 10 pages in both languages at 4 viewport widths
+PASS MV3 popup, unit/profit tools, active tab single, duplicate, multi-product, manual capture
+PASS relogin, language preference, no page exceptions
+
+--- workspace-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS V2 marketplace selectors and identifiers across 20 offline page fixtures (10 templates x 2 numeral systems)
+PASS V2 owner + independent web member, single invite, four shared products, assignments and RTL board
+PASS V2 store setup, listing drafts, simulated receipt and CSV
+PASS V2 multi-image batch with two separate files in ZIP
+PASS V2 MV3 ProductGroup, variants, tier quantities, gallery and saved detail
+
+--- noon-browser ---
+Loaded MV3 worker in 158.0.8127.109
+PASS SA / AE storefront setup, English and Arabic draft, GTIN, image and profit
+PASS XLSX template roundtrip preserves instructions, Unicode, leading zeroes, batch + failed-only retry
+PASS CSV prices, TSV FBP quantity, offer diagnostics, RTL, 3 widths and scope change
+PASS isolated seller-page fixture, reordered bilingual headers, no private row data
+
+--- package ---
+PASS standalone extension archive and checksum
+PASS packed NOON store, demo price file, scope and leading zeroes
+PASS portable entitlement issuance, encrypted redemption and team limits
+PASS directory-specific stop request
+PASS isolated integration sandbox and embedded gateway
+PASS Windows ZIP in isolated Chinese path, portable runtime, encrypted RPC, samples, ONNX, rendering, static files and backup

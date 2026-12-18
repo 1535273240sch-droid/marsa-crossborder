@@ -2,6 +2,7 @@
 export function readPage() {
   const result = [],
     host = location.hostname.toLowerCase()
+  if (host.endsWith('.noon.partners')) return []
   const source = host === '1688.com' || host.endsWith('.1688.com') ? '1688' : host.replace(/^www\./, '')
   const text = (selector) => document.querySelector(selector)?.textContent?.trim() || ''
   const attr = (selector, key = 'content') => document.querySelector(selector)?.getAttribute(key) || ''
@@ -62,7 +63,7 @@ export function readPage() {
           .map(link)
           .filter((x) => x.startsWith('https://') && x.length < 1800),
       ),
-    ].slice(0, 8)
+    ].slice(0, 9)
     const tiers = choices
       .flatMap((o) => {
         const min = Number(o.eligibleQuantity?.minValue ?? o.priceSpecification?.eligibleQuantity?.minValue)

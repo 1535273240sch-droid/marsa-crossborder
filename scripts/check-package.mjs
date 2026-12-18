@@ -54,6 +54,46 @@ try {
   const call = (action, data) => request(action, data, token)
   await call('examples')
   assert.equal((await call('state')).products.length, 8)
+  const shop = await call('commerce', {
+    op: 'shop',
+    platform: 'Noon',
+    code: 'PACK-QA',
+    name: 'QA',
+    currency: 'SAR',
+  })
+  const noon = (op, d = {}) => call('noon', { shop: shop.id, scope: 1, op, ...d })
+  await noon('bind', {
+    rev: 0,
+    profile: {
+      country: 'SA',
+      store: 'DEMO',
+      partner: '001',
+      project: 'QA',
+      model: 'noon',
+      fulfillment: 'FBP',
+      warehouse: 'TEST',
+    },
+  })
+  const item = await noon('save', {
+    product: (await call('state')).products[0].id,
+    values: {
+      mode: 'existing',
+      partner_sku: 'DEMO-1',
+      sku: 'TEST-1',
+      price: '45',
+      brandState: 'unknown',
+      reviewed: true,
+    },
+  })
+  const check = await noon('batch', {
+    kind: 'price',
+    header: ['country_code', 'id_partner', 'partner_sku', 'price'],
+    selection: [{ id: item.id, rev: 1 }],
+    confirm: true,
+  })
+  assert.deepEqual(check.cells, [['SA', '001', 'DEMO-1', '45']])
+  assert.equal(check.batch.demo, true)
+  console.log('PASS packed NOON store, demo price file, scope and leading zeroes')
   const team = await call('team', { op: 'create', title: 'Package verification' })
   const voucherOutput = execFileSync(node, ['--no-warnings', 'scripts/voucher.mjs', '7'], {
     cwd,
@@ -72,7 +112,7 @@ try {
     files: [{ example: 'bottle' }],
   })
   let job
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 300; i++) {
     job = await call('detail', { kind: 'job', id })
     if (['done', 'failed'].includes(job.status)) break
     await delay(150)
