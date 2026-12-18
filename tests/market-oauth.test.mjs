@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { request } from 'node:http'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { desktopAuth, windowsVault } from '../server/market-oauth.mjs'
@@ -216,6 +216,9 @@ test(
     const session = desktopAuth({ market: { googleAds: g } })
     t.after(() => session.shutdown())
     assert.equal(g.refreshToken, token)
+    // A truncated or corrupt DPAPI blob must never become a usable token.
+    writeFileSync(join(dir, files[0]), Buffer.from('invalid-test-data'))
+    assert.throws(() => windowsVault(g).read(), { publicCode: 'upstreamAuth' })
     vault.save(token + '-replacement')
     assert.equal(windowsVault(g).read(), token + '-replacement')
     assert.deepEqual(readdirSync(dir), files)

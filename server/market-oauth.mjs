@@ -11,19 +11,25 @@ const adsScope = 'https://www.googleapis.com/auth/adwords'
 const random = () => randomBytes(48).toString('base64url')
 // Pass only via anonymous pipes. No token, URL or user-controlled input in command arguments.
 function crypt(value, protect) {
+  // Resolve the framework assembly directly. First-run PowerShell module discovery
+  // can be slow on a fresh Windows profile. Read one framed line, without waiting for EOF.
   const script =
-    '$ErrorActionPreference="Stop"; Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); [Console]::Out.Write([Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::' +
+    '$ErrorActionPreference="Stop"; ' +
+    '[void][Reflection.Assembly]::Load("System.Security, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"); ' +
+    '$b=[Convert]::FromBase64String([Console]::In.ReadLine()); ' +
+    '[Console]::Out.Write([Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::' +
     (protect ? 'Protect' : 'Unprotect') +
     '($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser)))'
   const win = process.env.SystemRoot
   const result = spawnSync(
     path.join(win, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    ['-NoProfile', '-NonInteractive', '-Command', script],
+    ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script],
     {
       windowsHide: true,
-      input: value.toString('base64'),
+      input: value.toString('base64') + '\n',
       encoding: 'utf8',
-      timeout: 10000,
+      timeout: 30000,
+      maxBuffer: 128 * 1024,
       env: {
         SystemRoot: win,
         WINDIR: win,
@@ -33,8 +39,11 @@ function crypt(value, protect) {
       },
     },
   )
-  strict(result.status === 0 && result.stdout.length > 0, 'upstreamAuth')
-  return Buffer.from(result.stdout, 'base64')
+  strict(result.error?.code !== 'ETIMEDOUT', 'timeout')
+  strict(!result.error && result.status === 0 && result.stdout?.length > 0, 'upstreamAuth')
+  const bytes = Buffer.from(result.stdout, 'base64')
+  strict(bytes.length > 0 && bytes.toString('base64') === result.stdout, 'upstreamAuth')
+  return bytes
 }
 export function windowsVault(g) {
   const dir = path.join(process.env.LOCALAPPDATA, 'Marsa', 'OAuth')
