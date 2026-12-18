@@ -14,10 +14,12 @@ for (const name of [
   'fulfillment-2.2',
   'finance-2.3',
   'advisor-2.4',
+  'insights-2.5',
 ]) {
   const file = 'qa/' + name + '-tests.txt'
   qa[file] = fs.readFileSync(file)
 }
+assert.match(qa['qa/insights-2.5-tests.txt'].toString(), /PASS packed V2.5/)
 assert.match(qa['qa/advisor-2.4-tests.txt'].toString(), /PASS packed V2.4/)
 qa['qa/local-model-2.4.txt'] = fs.readFileSync('qa/local-model-2.4.txt')
 assert.match(qa['qa/finance-2.3-tests.txt'].toString(), /PASS packed V2.3/)
@@ -34,6 +36,7 @@ assert.match(qa['qa/browser-tests.txt'].toString(), /PASS V2 MV3/)
 for (const dir of ['qa/run/', 'qa/products/']) {
   for (const f of fs.readdirSync(dir)) {
     if (!/^[\w-]+\.(png|jpg)$/.test(f) && f !== 'layout.json') continue
+    if (f.startsWith('insights-real-')) continue
     if (['failure.png', 'catalog-ar.png', 'popup-ar.png'].includes(f)) continue
     qa[dir + f] = fs.readFileSync(dir + f)
   }

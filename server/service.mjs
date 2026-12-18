@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { teamService } from './team.mjs'
+import { insightService } from './insights.mjs'
+import { modelHub } from './ai-model.mjs'
 import { advisorService } from './advisor.mjs'
 import { financeService } from './finance.mjs'
 import { fulfillmentService } from './fulfillment.mjs'
@@ -98,7 +100,9 @@ export function makeService(s, config) {
     noon = noonService(s, config),
     fulfillment = fulfillmentService(s, config, noon),
     finance = financeService(s, config),
-    advisor = advisorService(s, config, catalog, finance),
+    ai = modelHub(s, config),
+    advisor = advisorService(s, config, catalog, finance, ai),
+    insights = insightService(s, config, catalog, ai),
     daily = dailyRates()
   function log(owner, query = '') {
     return s.rows(
@@ -137,6 +141,8 @@ export function makeService(s, config) {
         return info(owner)
       case 'team':
         return teams.change(owner, data)
+      case 'insights':
+        return insights.run(owner, data)
       case 'advisor':
         return advisor.run(owner, data)
       case 'finance':
@@ -156,6 +162,7 @@ export function makeService(s, config) {
           listings: s.list(owner, 'listing'),
           cfg,
           aiBadge: advisor.badge(owner),
+          insightBadge: insights.badge(owner),
           products: list(owner, 'product'),
           shipments: list(owner, 'shipment'),
           sheets: list(owner, 'sheet'),
@@ -374,10 +381,15 @@ export function makeService(s, config) {
       }
       case 'badge': {
         const { prefs } = s.user(owner)
-        const a = advisor.badge(owner)
+        const a = advisor.badge(owner),
+          market = insights.badge(owner)
         return {
           ...(a.count ? { ai: a } : {}),
-          count: list(owner, 'product').filter((p) => eligible(p, prefs) && p.unread).length + a.count,
+          ...(market.count ? { market } : {}),
+          count:
+            list(owner, 'product').filter((p) => eligible(p, prefs) && p.unread).length +
+            a.count +
+            market.count,
           lang: prefs.lang,
         }
       }
@@ -394,8 +406,18 @@ export function makeService(s, config) {
   return {
     call,
     poll: () =>
-      Promise.all([catalog.poll().then(() => advisor.poll()), fulfillment.poll(), finance.poll()]),
-    shutdown: advisor.shutdown,
+      Promise.all([
+        catalog.poll().then(async () => {
+          await insights.poll()
+          await advisor.poll()
+        }),
+        fulfillment.poll(),
+        finance.poll(),
+      ]),
+    shutdown() {
+      insights.shutdown()
+      advisor.shutdown()
+    },
     leadPage: advisor.page,
     receiveNoon: fulfillment.receive,
     pollNoon: fulfillment.poll,

@@ -10,6 +10,8 @@ fs.mkdirSync(dir, { recursive: true })
 fs.cpSync('public', dir, { recursive: true })
 if (cloud) {
   const manifest = JSON.parse(fs.readFileSync(dir + '/manifest.json'))
+  manifest.description =
+    '面向中东卖家的独立运营助手。采集市场关键词、按品类选品、辅助 NOON 商品与订单管理、对账及利润核算。需连接已部署的团队 HTTPS 服务，部分功能需商户授权。'
   manifest.host_permissions = [new URL(cloud).protocol + '//' + new URL(cloud).hostname + '/*']
   manifest.content_security_policy.extension_pages =
     manifest.content_security_policy.extension_pages.replace('http://127.0.0.1:47821;', cloud + ';')

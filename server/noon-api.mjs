@@ -24,6 +24,23 @@ const binding = z
     intervalMinutes: z.number().int().min(5).max(1440).default(15),
     destination: code.optional(),
     secretEnv: code.optional(),
+    marketReports: z
+      .array(
+        z
+          .object({
+            code: z.string().regex(/^[\w.:-]{1,180}$/),
+            source: z.enum(['noon_search', 'noon_ads']),
+            daily: z.boolean().default(false),
+            params: z.record(code, z.union([z.string().max(256), z.number(), z.boolean()])),
+            hosts: z
+              .array(z.string().regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/))
+              .min(1)
+              .max(10),
+          })
+          .strict(),
+      )
+      .max(10)
+      .default([]),
     financeCatalog: z.boolean().default(false),
     financeReports: z
       .array(
@@ -46,6 +63,11 @@ export function loadBindings(rows = []) {
   return rows.map((row, i) => {
     try {
       const b = binding.parse(row)
+      if (
+        new Set(b.marketReports.map((r) => r.code)).size !== b.marketReports.length ||
+        b.marketReports.some((r) => !['$from', '$to'].every((k) => Object.values(r.params).includes(k)))
+      )
+        throw Error()
       if (new Set(b.financeReports.map((r) => r.code)).size !== b.financeReports.length) throw Error()
       const file = process.env[b.keyFileEnv]
       if (!file || !isAbsolute(file) || keys.has(b.shop)) throw Error()
@@ -92,7 +114,7 @@ export function apiClient(b, timeout, send = fetch) {
         redirect: 'error',
         signal: AbortSignal.timeout(timeout),
         headers: {
-          'User-Agent': 'Marsa/2.4.0',
+          'User-Agent': 'Marsa/2.5.0',
           Accept: 'application/json',
           ...(body ? { 'Content-Type': 'application/json' } : {}),
           ...(login ? {} : { Cookie: cookie }),

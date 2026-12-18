@@ -1,8 +1,20 @@
-# 泊岸 MARSA 2.4 · 中阿双语跨境电商运营助手
+# 泊岸 MARSA 2.5.0 · 中东市场需求与商品运营（候选版）
 
 在商品页采集不同规格和阶梯价，与同事一起复核货源，按采购量试算到岸成本，再批量制作商品图、准备店铺刊登和跟踪运单。可在 Windows 单机使用，也可将一套服务部署到团队服务器。
 
-**[下载 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/Marsa-Windows-x64-2.4.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.4.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
+**[下载上一正式版 v2.4.0 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/Marsa-Windows-x64-2.4.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.4.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
+
+## v2.5.0 · 先看需求，再按品类选品
+
+[操作与开发交接](docs/市场需求使用与开发.md) · [数据源和授权](docs/市场数据源.md) · [打分与利润口径](docs/需求评分口径.md) · [验收状态](docs/市场需求验收.md) · [更新说明](docs/releases/v2.5.0.md) · [商店审核准备](docs/商店审核准备.md)
+
+沙特和阿联酋分别建榜。把当地趋势、获准的 NOON 站内搜索或广告数据同商品库比对，按品类提示哪些词有成交证据、哪些还需找货、哪些只能继续观察。定时推送到当前账号收件箱，可开启桌面通知。本机模型用于解读，规则负责排名，商家可点开原始证据核对。
+
+![市场需求练习区，全部为合成演示数据](docs/验收附件/market-demo-1280x800.png)
+
+**本地体验**　使用本候选版本的 Windows 整包，完整解压后运行「启动泊岸.cmd」，在 Chrome 或 Edge 加载 dist。进入「市场需求 → 练习 → 载入练习数据」。切回正式区可采集 Google 热搜。源代码开发需 Windows x64 和 Node.js 24，执行 `npm ci`、`npm run build`、`npm start`。需要本机模型时先运行「安装本地AI.cmd」再重启服务。
+
+**发布状态**　候选版尚未通过甲方实账验收或商店审核。真实 Google Trends 和本机 Qwen 已验证，商家专属接口与 Google Ads 授权仍须实测。CI 只使用合成数据和隔离服务，不包含生产凭据。没有相应权限时请只用练习区、公开数据或经授权的汇总报表。
 
 ## v2.4.0 · AI 管家、获客与选品推送
 

@@ -61,6 +61,39 @@ for (const p of [...runtime, 'react', 'react-dom', 'lucide-react', 'scheduler', 
 fs.writeFileSync('docs/licenses/packages.txt', licenses)
 fs.writeFileSync('dist/NOTICE.txt', licenses)
 const ext = collect('dist')
+const allowed = new Set([
+  ...fs.readdirSync('public'),
+  ...fs.readdirSync('assets/examples').map((x) => 'examples/' + x),
+  'icon16.png',
+  'icon32.png',
+  'icon48.png',
+  'icon128.png',
+  'NOTICE.txt',
+  'app.css',
+  'app.js',
+  'worker.js',
+  'popup.html',
+])
+if (Object.keys(ext).some((k) => !allowed.has(k)) || Object.keys(ext).length !== allowed.size)
+  throw Error('Unrecognized or missing file in extension build')
+for (const file of Object.keys(ext))
+  if (!/^(?:examples\/)?[a-zA-Z0-9-]+\.(?:css|js|json|svg|png|jpg|txt|html)$/.test(file))
+    throw Error('Blocked extension entry')
+const manifest = JSON.parse(ext['manifest.json'])
+if (manifest.version !== version || manifest.manifest_version !== 3) throw Error('Version mismatch')
+if (
+  manifest.host_permissions?.join(',') !== 'http://127.0.0.1/*' ||
+  manifest.permissions.slice().sort().join() !== 'activeTab,alarms,scripting,storage' ||
+  manifest.optional_permissions?.join() !== 'notifications'
+)
+  throw Error('Unexpected browser access')
+for (const [key, bytes] of Object.entries(ext)) {
+  if (
+    key.endsWith('.html') &&
+    /<script[^>]+(?:src=["'](?:https?:|\/\/|data:)|onload=)/i.test(bytes.toString())
+  )
+    throw Error('External script blocked')
+}
 const lines = [writeZip('Marsa-Extension-' + version + '.zip', ext)]
 const files = {}
 for (const dir of ['dist', 'server', 'assets', 'models', 'docs']) collect(dir, dir + '/', () => true, files)
@@ -73,7 +106,9 @@ for (const file of [
   'src/fulfillment.mjs',
   'src/finance.mjs',
   'src/advisor.mjs',
+  'src/insight-rank.mjs',
   'scripts/ai-install.mjs',
+  'scripts/verify-market.mjs',
   '安装本地AI.cmd',
   'scripts/backup.mjs',
   'scripts/voucher.mjs',
@@ -91,15 +126,16 @@ for (const file of [
     ? Buffer.from(fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n'))
     : fs.readFileSync(file)
 }
-// Developer-only paths in portable Markdown point to the matching public source tag.
+// Developer-only links in a candidate point to the corresponding path in the source archive.
 for (const [file, bytes] of Object.entries(files)) {
   if (!file.endsWith('.md')) continue
   files[file] = Buffer.from(
     bytes.toString('utf8').replace(/\]\(([^)\n]+)\)/g, (whole, target) => {
       if (/^(?:https?:|#)/.test(target)) return whole
-      const key = path.posix.normalize(path.posix.join(path.posix.dirname(file), target))
+      const key = path.posix.normalize(path.posix.join(path.posix.dirname(file), target.split('#')[0]))
       if (files[key] || Object.keys(files).some((k) => k.startsWith(key.replace(/\/$/, '') + '/')))
         return whole
+      if (process.env.GITHUB_REF !== 'refs/tags/v' + version) return ']（源码包内 ' + key + '）'
       return (
         '](' +
         'https://github.com/1535273240sch-droid/marsa-crossborder/' +

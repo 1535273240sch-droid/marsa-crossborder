@@ -1,6 +1,8 @@
+import { extractInsightPage } from '../insight-page.mjs'
 import { readNoonPage } from '../noon-page.mjs'
 import { useState, useEffect } from 'react'
 import {
+  Radar,
   Sparkles,
   ArrowUpRight,
   ScanLine,
@@ -32,7 +34,7 @@ import {
   safeUrl,
   numberOrNull,
 } from '../domain.mjs'
-import { openApp } from '../client.mjs'
+import { api, openApp } from '../client.mjs'
 import { readPage } from '../capture.mjs'
 function Quick() {
   const { t, money, num } = useApp()
@@ -103,6 +105,86 @@ function Units() {
           {numberOrNull(value) === null ? '—' : num(convert(value, unit, k, units), 7)}
         </Pair>
       ))}
+    </div>
+  )
+}
+function MarketTable() {
+  const { t, num, lang } = useApp()
+  const [batch, set] = useState(null),
+    [country, choose] = useState('SA'),
+    [from, start] = useState(''),
+    [to, end] = useState('')
+  const [error, fail] = useState(''),
+    [busy, working] = useState(false)
+  async function grab() {
+    working(true)
+    fail('')
+    set(null)
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      const [result] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: extractInsightPage,
+      })
+      if (!result?.result?.matrix) fail(t('insightPage'))
+      else set(result.result)
+    } catch {
+      fail(t('insightPage'))
+    } finally {
+      working(false)
+    }
+  }
+  async function save() {
+    working(true)
+    fail('')
+    try {
+      await api('insights', {
+        op: 'import',
+        country,
+        lang,
+        from,
+        to,
+        source: batch.source,
+        matrix: batch.matrix,
+        demo: false,
+        confirm: true,
+      })
+      set(null)
+      await chrome.tabs.create({
+        url: chrome.runtime.getURL('index.html?market=' + country + '&mode=real#insights'),
+      })
+    } catch (e) {
+      fail(t(e.code || 'internal', e.detail))
+    } finally {
+      working(false)
+    }
+  }
+  return (
+    <div className="stack compact">
+      <Button icon={Radar} data-insight="capture-page" onClick={grab} busy={busy}>
+        {t('insightGrab')}
+      </Button>
+      {error && <Notice error>{error}</Notice>}
+      {batch && (
+        <>
+          <small>{t('insightHint')}</small>
+          <bdi>
+            {batch.source === 'noon_ads' ? 'NOON Ads' : 'NOON Search'} · {num(batch.matrix.length - 1)}
+          </bdi>
+          <small dir="auto">{batch.matrix[0].join(' · ')}</small>
+          <Select value={country} onChange={choose} items={['SA', 'AE']} aria-label={t('country')} />
+          <Input type="date" label={t('insightFrom')} value={from} onChange={start} />
+          <Input type="date" label={t('insightTo')} value={to} onChange={end} />
+          <Button
+            variant="primary"
+            data-insight="save-page"
+            disabled={!from || !to || from > to || busy}
+            onClick={save}
+          >
+            {t('insightSave')}
+          </Button>
+        </>
+      )}
     </div>
   )
 }
@@ -246,6 +328,7 @@ function Capture() {
               )}
             </>
           )}
+          <MarketTable />
           <Button onClick={() => openApp('noon')}>{t('noon')}</Button>
           <Button onClick={() => openApp(seller.page === 'nOrder' ? 'shipping' : 'cost')}>
             {t(seller.page === 'nOrder' ? 'shipping' : 'cost')}
@@ -330,6 +413,7 @@ function Capture() {
         <>
           <div className="row wrap shortcuts">
             {[
+              ['insights', Radar],
               ['advisor', Sparkles],
               ['cost', Calculator],
               ['shipping', Truck],

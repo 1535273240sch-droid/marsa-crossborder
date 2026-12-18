@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "泊岸 MARSA · 跨境运营助手",
-  "description": "AI 管家、爆款选品推送、客户留资、成本核算、NOON 刊登、订单履约、库存、退货、财务对账与利润看板、本地商品图制作。中文与沙特阿拉伯语界面。",
-  "version": "2.4.0",
+  "description": "面向中东卖家的独立运营助手。采集市场关键词、按品类选品、辅助 NOON 商品与订单管理、对账及利润核算。需配套 Windows x64 本地服务，部分功能需商户授权。",
+  "version": "2.5.0",
   "optional_permissions": ["notifications"],
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "host_permissions": ["http://127.0.0.1/*"],

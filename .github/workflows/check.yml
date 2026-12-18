@@ -1,5 +1,7 @@
 name: MARSA Windows checks
 on:
+  push:
+    branches: [codex/noon-v2.5-local]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,9 +23,19 @@ jobs:
           cache: npm
       - run: npm ci --no-fund --no-audit
       - run: npm run build
+      - run: npx playwright install chromium
       - run: npm test
       - run: npm run test:cloud
-      - run: npx playwright install chromium
       - run: npm run e2e
       - run: npm run pack
       - run: node --no-warnings scripts/check-package.mjs
+      - run: node scripts/source.mjs
+      - run: node scripts/release-evidence.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marsa-candidate-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            release/Marsa-*.zip
+            release/v*/SHA256SUMS.txt

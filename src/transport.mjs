@@ -29,7 +29,9 @@ export function transport(base, storage) {
         body,
         headers: { 'Content-Type': 'application/jose' },
         redirect: 'error',
-        signal: AbortSignal.timeout(action === 'sync' ? 750000 : action === 'advisor' ? 200000 : 90000),
+        signal: AbortSignal.timeout(
+          action === 'sync' ? 750000 : ['advisor', 'insights'].includes(action) ? 200000 : 90000,
+        ),
       })
       if (response.status === 413) throw Object.assign(Error('fileSize'), { code: 'fileSize' })
       if (response.status === 429) throw Object.assign(Error('rateLimited'), { code: 'rateLimited' })
