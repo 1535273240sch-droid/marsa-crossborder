@@ -2,7 +2,9 @@
 
 在商品页采集不同规格和阶梯价，与同事一起复核货源，按采购量试算到岸成本，再批量制作商品图、准备店铺刊登和跟踪运单。可在 Windows 单机使用，也可将一套服务部署到团队服务器。
 
-**[下载上一正式版 v2.4.0 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/Marsa-Windows-x64-2.4.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.4.0)　·　[版本更新](CHANGELOG.md)　·　[开发交接](docs/开发交接.md)　·　[原始需求与对标分析](reference/README.md)　·　[逐项验收](docs/验收记录.md)
+**[获取 V2.5.0 候选构建](https://github.com/1535273240sch-droid/marsa-crossborder/actions?query=branch%3Acodex%2Fnoon-v2.5-rc+event%3Apush)**　登录 GitHub，点开候选分支最近一次成功的 Windows 构建。在页面底部的 Artifacts 下载 `Marsa-v2.5.0-candidate-…` 并解压，先看 `先读我.md`。内含 Windows 整包、独立扩展、完整源码、测试附件和校验清单。日志中的提交应与 `BUILD.json` 一致。
+
+[未通接口和验收条件](docs/接口联调矩阵.md) · [给甲方的授权清单和回复模板](docs/甲方授权清单.md) · [开发交接](docs/开发交接.md) · [版本变更](CHANGELOG.md) · [原始需求和对标](reference/README.md)
 
 ## v2.5.0 · 先看需求，再按品类选品
 
@@ -17,6 +19,8 @@
 **发布状态**　候选版尚未通过甲方实账验收或商店审核。真实 Google Trends 和本机 Qwen 已验证，商家专属接口与 Google Ads 授权仍须实测。CI 只使用合成数据和隔离服务，不包含生产凭据。没有相应权限时请只用练习区、公开数据或经授权的汇总报表。
 
 ## v2.4.0 · AI 管家、获客与选品推送
+
+**[下载上一正式版 v2.4.0 Windows x64 整包](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/Marsa-Windows-x64-2.4.0.zip)**　·　[全部附件](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v2.4.0)
 
 [演示与使用手册](docs/AI管家使用手册.md) · [模型、榜单与获客页接入](docs/AI管家开发与联调.md) · [实测与截图](docs/AI管家验收记录.md) · [更新说明](docs/releases/v2.4.0.md)
 
@@ -71,7 +75,7 @@
 
 > **沿用 v2.0.0 团队协作功能**　[两人如何一起使用](docs/V2部署与联调.md) · [一起开发](CONTRIBUTING.md) · [查看首版](https://github.com/1535273240sch-droid/marsa-crossborder/releases/tag/v1.0.0)
 >
-> F1–F7 均有可运行实现，基础功能和 NOON 专项测试结果见[本版验收记录](docs/NOON财务验收记录.md)。正式中转仓、1688、爆款榜单和 ERP 仍需适配业务方的授权接口。**`TEST-` 回执只对应本地测试。**
+> F1–F7 均有可运行实现，基础功能和 NOON 专项测试结果见[历史验收记录](docs/验收记录.md)和[财务验收记录](docs/NOON财务验收记录.md)。正式中转仓、1688、爆款榜单和 ERP 仍需适配业务方的授权接口。**`TEST-` 回执只对应本地测试。**
 
 ![两名运营人员在团队看板上分配商品复核任务](docs/验收附件/team-board.png)
 
@@ -94,9 +98,9 @@
 
 ## 第一次使用
 
-从 1.0、2.0、2.1、2.2 或 2.3 升级请先保留旧包和已校验的数据快照，在新目录恢复副本并重新登录。不要直接覆盖原数据目录。[查看升级步骤](docs/备份与回滚.md)
+从 1.0、2.0、2.1、2.2、2.3 或 2.4 升级请先保留旧包和已校验的数据快照，在新目录恢复副本并重新登录。不要直接覆盖原数据目录。[查看升级步骤](docs/备份与回滚.md)
 
-1. 下载上方 **Windows x64 整包**，完整解压到可写的固定目录。包内含运行环境、扩展、图片处理模型与可选语言模型安装脚本，无需另装 Node.js 或 Python。GitHub 的 Source code 下载项用于开发。
+1. 在候选构建附件中找到 **Marsa-Windows-x64-2.5.0.zip**，核对校验清单后完整解压到可写的固定目录。包内含运行环境、扩展、图片处理模型与可选语言模型安装脚本，无需另装 Node.js 或 Python。GitHub 的 Source code 下载项用于开发。
 2. 双击 **启动泊岸.cmd**，保留命令窗口。浏览器将打开[本机工作台](http://127.0.0.1:47821/)。需要图文说明时，打开整包中的 `dist/guide.html`。
 3. 打开 `chrome://extensions/` 或 `edge://extensions/`，启用开发者模式，选择「加载已解压的扩展」，选中整包里直接含 `manifest.json` 的 **dist** 文件夹。固定泊岸到工具栏。
 4. 通过插件注册本地账号，使用至少 10 个字符的密码，另行保存一次性恢复码。演示时勾选「载入验收样例」。网页版与插件可用同一账号，分别登录，共享该账号的业务数据。
@@ -128,7 +132,7 @@
 | --- | --- | --- | --- |
 | ![耳机白底](docs/验收附件/white.png) | ![森林场景](docs/验收附件/scene-forest.jpg) | ![卖点排版](docs/验收附件/feature.png) | ![规格拼接](docs/验收附件/grid.png) |
 
-[晋溢电商采集插件 v2.9.63](reference/README.md)用于静态功能对照。泊岸实现了主动读取当前页、结构化多商品入库、手动补录、采集日志、单位换算和利润速算。尚未验证各平台的实网覆盖，也未接入对方 ERP、店铺后台或自动铺货服务。Chrome for Testing 已加载实测，Edge 尚待单独回归。阿语业务译文仍待母语人员复核。
+[晋溢电商采集插件 v2.9.63](reference/README.md)用于静态功能对照。泊岸实现了主动读取当前页、结构化多商品入库、手动补录、采集日志、单位换算和利润速算。尚未验证各平台的实网覆盖，也未接入对方 ERP、店铺后台或自动铺货服务。Chrome for Testing 已完成七组回归，Edge 159 已验证市场需求模块，其他模块待补测。阿语业务译文仍待母语人员复核。
 
 ## 给下一位开发者
 
@@ -147,6 +151,6 @@ npm.cmd start
 | 立项材料、范围选择、对标差异 | [原始 Word](reference/跨境电商插件开发计划.docx) · [在线阅读](reference/开发计划.md) · [对标分析和原包](reference/README.md) |
 | 接入真实系统 | [接口约定及示例](docs/接口与配置.md) · [配置模板](config.example.json) · [商品 CSV](docs/商品模板.csv) · [物流 CSV](docs/物流模板.csv) |
 | 复核与排查 | [验收记录](docs/验收记录.md) · [原始日志](qa/) · [截图与布局测量](docs/验收附件/) · [已知限制](docs/已知限制.md) |
-| 维护和升级 | [变更记录](CHANGELOG.md) · [备份与回滚](docs/备份与回滚.md) · [附件校验值](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/SHA256SUMS.txt) · [组件、模型与图片来源](docs/来源与许可.md) |
+| 维护和升级 | [变更记录](CHANGELOG.md) · [备份与回滚](docs/备份与回滚.md) · [v2.4.0 历史附件校验值](https://github.com/1535273240sch-droid/marsa-crossborder/releases/download/v2.4.0/SHA256SUMS.txt) · [组件、模型与图片来源](docs/来源与许可.md) |
 
 本地服务仅监听 `127.0.0.1:47821`。业务数据按账号逻辑隔离，SQLite 文件没有独立磁盘加密。请保护 Windows 账户和 `data/` 目录，凭据由服务端环境变量提供。不要将本地数据库、密钥、备份或真实订单提交到仓库。

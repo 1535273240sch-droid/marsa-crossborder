@@ -1,9 +1,9 @@
 name: MARSA Windows checks
 on:
   push:
-    branches: [codex/noon-v2.5-local]
+    branches: [codex/noon-v2.5-rc]
   pull_request:
-    branches: [main]
+    branches: [main, codex/noon-v2.5-rc]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,11 +31,14 @@ jobs:
       - run: node --no-warnings scripts/check-package.mjs
       - run: node scripts/source.mjs
       - run: node scripts/release-evidence.mjs
-      - uses: actions/upload-artifact@v4
+      - name: Verify candidate checksums and prepare handoff
+        id: candidate
+        run: node scripts/candidate.mjs
+      - name: Upload candidate files without publishing a release
+        uses: actions/upload-artifact@v4
         with:
-          name: marsa-candidate-${{ github.run_id }}
-          retention-days: 7
+          name: Marsa-v${{ steps.candidate.outputs.version }}-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 90
+          compression-level: 0
           if-no-files-found: error
-          path: |
-            release/Marsa-*.zip
-            release/v*/SHA256SUMS.txt
+          path: ${{ steps.candidate.outputs.dir }}/
