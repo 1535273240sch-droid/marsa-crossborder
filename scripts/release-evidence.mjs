@@ -5,10 +5,19 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 const version = JSON.parse(fs.readFileSync('package.json')).version
 const qa = {}
-for (const name of ['service', 'browser', 'cloud', 'package', 'noon-2.1', 'fulfillment-2.2']) {
+for (const name of [
+  'service',
+  'browser',
+  'cloud',
+  'package',
+  'noon-2.1',
+  'fulfillment-2.2',
+  'finance-2.3',
+]) {
   const file = 'qa/' + name + '-tests.txt'
   qa[file] = fs.readFileSync(file)
 }
+assert.match(qa['qa/finance-2.3-tests.txt'].toString(), /PASS packed V2.3/)
 assert.match(qa['qa/fulfillment-2.2-tests.txt'].toString(), /PASS packed V2.2 orders/)
 assert.match(
   qa['qa/fulfillment-2.2-tests.txt'].toString(),

@@ -24,6 +24,20 @@ const binding = z
     intervalMinutes: z.number().int().min(5).max(1440).default(15),
     destination: code.optional(),
     secretEnv: code.optional(),
+    financeCatalog: z.boolean().default(false),
+    financeReports: z
+      .array(
+        z
+          .object({
+            code: z.string().regex(/^[\w.:-]{1,180}$/),
+            kind: z.enum(['detail', 'statement', 'ads', 'traffic']),
+            params: z.record(code, z.union([z.string().max(256), z.number(), z.boolean()])).default({}),
+            hosts: z.array(z.string().regex(/^[a-z0-9.-]+$/)).min(1),
+          })
+          .strict(),
+      )
+      .max(30)
+      .default([]),
   })
   .strict()
 export function loadBindings(rows = []) {
@@ -32,6 +46,7 @@ export function loadBindings(rows = []) {
   return rows.map((row, i) => {
     try {
       const b = binding.parse(row)
+      if (new Set(b.financeReports.map((r) => r.code)).size !== b.financeReports.length) throw Error()
       const file = process.env[b.keyFileEnv]
       if (!file || !isAbsolute(file) || keys.has(b.shop)) throw Error()
       keys.add(b.shop)
@@ -77,7 +92,7 @@ export function apiClient(b, timeout, send = fetch) {
         redirect: 'error',
         signal: AbortSignal.timeout(timeout),
         headers: {
-          'User-Agent': 'Marsa/2.2.0',
+          'User-Agent': 'Marsa/2.3.0',
           Accept: 'application/json',
           ...(body ? { 'Content-Type': 'application/json' } : {}),
           ...(login ? {} : { Cookie: cookie }),
@@ -157,6 +172,10 @@ export function apiClient(b, timeout, send = fetch) {
   const stock = (items) => ({ items: items.map((x) => ({ ...wh, ...x })) })
   const item = (nr) => ({ mp_item_nr: nr })
   return {
+    reportTypes: () => call('/impex/v1/export/category/list'),
+    requestReport: (export_category_code, params) =>
+      call('/impex/v1/export/create', { export_category_code, params }, true),
+    reportStatus: (export_code) => call('/impex/v1/export/status', { export_code }),
     warehouses: () =>
       pages(
         (token) => call('/warehouse-platform/v1/warehouses/list', token ? { next_token: token } : {}),

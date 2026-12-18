@@ -71,6 +71,7 @@ for (const file of [
   'src/domain.mjs',
   'src/noon.mjs',
   'src/fulfillment.mjs',
+  'src/finance.mjs',
   'scripts/backup.mjs',
   'scripts/voucher.mjs',
   'scripts/sandbox.mjs',

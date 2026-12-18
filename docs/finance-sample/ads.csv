@@ -1,0 +1,3 @@
+id_partner,report_date,campaign_id,campaign_name,billing,spend,attributed_sales,impressions,clicks,ad_orders,currency_code
+80123,2026-03-01,A,Sample A,statement,8,40,1000,40,2,SAR
+80123,2026-03-01,B,Sample B,external,3,15,100,10,1,SAR

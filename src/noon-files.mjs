@@ -22,7 +22,7 @@ const textOf = (el) =>
   all(el, 't')
     .map((x) => x.textContent)
     .join('')
-function sheets(bytes) {
+export function sheets(bytes, finance = false) {
   let size = 0,
     count = 0
   const entries = unzipSync(bytes, {
@@ -41,7 +41,13 @@ function sheets(bytes) {
     ? all(xml(entries['xl/sharedStrings.xml']), 'si').map(textOf)
     : []
   const rel = all(xml(entries['xl/_rels/workbook.xml.rels']), 'Relationship')
-  return all(xml(entries['xl/workbook.xml']), 'sheet')
+  const workbook = xml(entries['xl/workbook.xml'])
+  if (
+    finance &&
+    all(workbook, 'workbookPr').some((e) => ['1', 'true'].includes(e.getAttribute('date1904')))
+  )
+    error('nBook')
+  return all(workbook, 'sheet')
     .filter((s) => !['hidden', 'veryHidden'].includes(s.getAttribute('state')))
     .map((sheet) => {
       const target = rel
@@ -58,6 +64,7 @@ function sheets(bytes) {
           const address = cell.getAttribute('r')?.match(/^([A-Z]{1,3})[0-9]+$/)
           if (!address) error()
           const i = number(address[1])
+          if (finance && (all(cell, 'f').length || cell.getAttribute('t') === 'e')) error('nBook')
           const type = cell.getAttribute('t'),
             value = all(cell, 'v')[0]?.textContent || ''
           const v = type === 's' ? shared[+value] : type === 'inlineStr' ? textOf(cell) : value
@@ -129,11 +136,11 @@ export function delimited(rows, sep = ',') {
     rows.map((r) => r.map((v) => '"' + String(v ?? '').replaceAll('"', '""') + '"').join(sep)).join('\r\n')
   )
 }
-export function plainTable(text, sep = ',') {
+export function plainTable(text, sep = ',', keepLines = false) {
   const raw = parse(text, {
     bom: true,
     delimiter: sep,
-    skip_empty_lines: true,
+    skip_empty_lines: !keepLines,
     relax_column_count: true,
     max_record_size: 128000,
   })

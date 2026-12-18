@@ -1,0 +1,3 @@
+id_partner,statement_nr,statement_date,item_nr,order_nr,partner_sku,reference_nr,fee_name,currency_code,net_proceeds,referral_fee,fulfillment_fee,other_amounts,total_payment,ordered_date
+80123,S01,2026-03-01,I1,O01,D01,QA01,Sale,SAR,100,-10,-5,,85,2026-02-27
+80123,S01,2026-03-01,,,,X1,Advertising Fee,SAR,,,,-8,-8,

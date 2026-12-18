@@ -1,0 +1,235 @@
+.finance {
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.finance .n-banner {
+  padding: 17px 23px;
+  gap: 20px;
+}
+.finance .n-banner .field {
+  width: min(252px, 100%);
+}
+.finance .n-banner .field:nth-child(2) {
+  width: min(175px, 100%);
+}
+.finance .n-links {
+  gap: 7px;
+}
+.finance .n-links .btn:last-child {
+  margin-inline-start: auto;
+}
+.finance .m-test,
+.m-callout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: #fff3d8;
+  color: #885216;
+  font-size: 13px;
+}
+.m-callout {
+  background: #edf8f4;
+  color: #15594e;
+}
+.m-callout.stack {
+  display: grid;
+}
+.m-caption,
+.m-card small,
+.m-card span {
+  color: #526e70;
+  font-size: 13px;
+}
+.m-caption bdi {
+  font-weight: 700;
+  color: #137461;
+}
+.m-period .row {
+  gap: 7px;
+}
+.m-period input {
+  max-width: 100%;
+}
+.m-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 13px;
+}
+.m-card {
+  border: 1px solid var(--border);
+  padding: 16px 18px;
+  background: white;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.finance > .m-stats .m-card:has([data-finance='profit']) {
+  background: linear-gradient(120deg, #ecfaf6, #dcf4e9);
+  border-color: #a9d9c8;
+}
+.m-card small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.m-card small button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  background: #eef6f3;
+  color: var(--deep);
+}
+.m-card small button:hover {
+  background: #d0f1e5;
+}
+.m-card strong {
+  color: var(--deep);
+  font-size: clamp(20px, 1.65vw, 28px);
+  letter-spacing: -0.4px;
+}
+.m-card.loss strong,
+.finance .m-neg {
+  color: #b64630;
+}
+.m-card span {
+  font-size: 12px;
+}
+.finance .panel .m-card {
+  background: #f8fbfa;
+  border: none;
+  padding: 12px 15px;
+}
+.finance .panel .m-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+.finance .panel .m-card strong {
+  font-size: 19px;
+}
+.m-dashboard {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 16px;
+}
+.finance .m-dashboard .panel {
+  margin: 0;
+  gap: 11px;
+}
+.m-bar {
+  height: 7px;
+  margin-top: 6px;
+  background: #eff4f3;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.m-bar div {
+  height: 100%;
+  border-radius: 7px;
+}
+.m-dashboard bdi {
+  font-size: 13px;
+  font-weight: 600;
+}
+.m-trend svg {
+  width: 100%;
+  max-height: 295px;
+  overflow: visible;
+}
+.m-trend svg g {
+  cursor: pointer;
+}
+.m-legend {
+  font-size: 13px;
+  margin: 19px 0 12px;
+  gap: 19px;
+}
+.m-legend span:before {
+  content: '';
+  display: inline-block;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 6px;
+  background: #138776;
+}
+.m-legend span + span:before {
+  background: #df8a35;
+}
+.m-bridge {
+  padding: 0 5px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.m-tools {
+  margin-bottom: 9px;
+}
+.m-tools input {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  width: min(305px, 100%);
+  font-size: 13px;
+}
+.finance .m-grid table {
+  width: 100%;
+}
+.finance .m-grid :is(th, td) {
+  white-space: nowrap;
+}
+.finance .m-grid td {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-mapping summary {
+  cursor: pointer;
+  color: var(--deep);
+  padding: 8px 0;
+}
+.m-mapping .noon-grid {
+  margin-block: 15px;
+}
+.finance .btn input[hidden] {
+  display: none;
+}
+.finance select {
+  max-width: 100%;
+}
+@media (max-width: 1080px) {
+  .m-dashboard {
+    grid-template-columns: 1fr;
+  }
+  .m-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 590px) {
+  .m-stats {
+    grid-template-columns: 1fr;
+  }
+  .finance .m-period .row {
+    width: 100%;
+  }
+  .finance .n-banner .field:nth-child(2),
+  .finance .n-banner .field {
+    width: 100%;
+  }
+  .m-period .field {
+    flex: 1 0 135px;
+  }
+  .finance .m-legend {
+    gap: 6px;
+  }
+  .finance .n-links .btn:last-child {
+    margin-inline-start: 0;
+  }
+  .m-tools input {
+    width: 100%;
+  }
+}

@@ -23,6 +23,7 @@ for (const entry of [
   'qa/cloud-tests.txt',
   'qa/noon-2.1-tests.txt',
   'qa/fulfillment-2.2-tests.txt',
+  'qa/finance-2.3-tests.txt',
   'src',
   'server',
   'tests',

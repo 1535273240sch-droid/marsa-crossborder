@@ -1,3 +1,4 @@
+import { calculateFinance } from '../src/finance.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
@@ -115,6 +116,24 @@ try {
   assert.equal(returned.returns[0].shipment, 'BOX1')
   assert.equal(returned.stock[0].qty, 12)
   console.log('PASS packed V2.2 orders, shipment, return and unchanged stock in isolated demo')
+  const ledger = await call('finance', {
+    shop: shop.id,
+    scope: 1,
+    demo: true,
+    op: 'seed',
+    rev: 0,
+    confirm: true,
+  })
+  assert.equal(ledger.batches.length, 7)
+  const financials = calculateFinance(ledger)
+  assert.deepEqual(financials.problems, [])
+  assert.equal(financials.overview.orders, 51)
+  assert.ok(financials.overview.profit > 0)
+  const real = await call('finance', { shop: shop.id, scope: 1, demo: false, op: 'read' })
+  assert.equal(real.batches.length, 0)
+  console.log(
+    'PASS packed V2.3 isolated practice books, 7 financial imports, 6 reconciled statements and profit',
+  )
   const team = await call('team', { op: 'create', title: 'Package verification' })
   const voucherOutput = execFileSync(node, ['--no-warnings', 'scripts/voucher.mjs', '7'], {
     cwd,

@@ -1,0 +1,2 @@
+id_partner,cost_ref,cost_date,kind,item_nr,partner_sku,unit_cost,logistics,other_cost,fx_rate,source,currency_code
+80123,P01,2026-01-15,purchase,I1,D01,50,8,2,0.5,QA,CNY

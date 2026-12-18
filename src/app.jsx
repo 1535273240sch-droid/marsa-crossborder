@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
+  ChartNoAxesCombined,
   PackageCheck,
   ClipboardList,
   Users,
@@ -50,6 +51,8 @@ import Noon from './ui/Noon.jsx'
 import './noon.css'
 import Fulfillment from './ui/Fulfillment.jsx'
 import './fulfillment.css'
+import Finance from './ui/Finance.jsx'
+import './finance.css'
 const groups = [
   ['catalog', ['hot', Compass], ['supply', Layers], ['library', Package]],
   ['tools', ['cost', Calculator], ['shipping', Truck], ['studio', Images]],
@@ -59,6 +62,7 @@ const groups = [
     ['stores', Store],
     ['noon', ClipboardList],
     ['fulfillment', PackageCheck],
+    ['finance', ChartNoAxesCombined],
   ],
   ['system', ['logs', ScrollText], ['settings', Settings]],
 ]
@@ -325,6 +329,8 @@ function Shell({ page, payload, logout }) {
             <Noon product={payload} />
           ) : page === 'fulfillment' ? (
             <Fulfillment />
+          ) : page === 'finance' ? (
+            <Finance />
           ) : page === 'logs' ? (
             <Logs />
           ) : (
