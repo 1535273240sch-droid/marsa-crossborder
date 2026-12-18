@@ -21,6 +21,7 @@ for (const entry of [
   '.github',
   'CONTRIBUTING.md',
   'qa/cloud-tests.txt',
+  'qa/noon-2.1-tests.txt',
   'src',
   'server',
   'tests',

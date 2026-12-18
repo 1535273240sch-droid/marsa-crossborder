@@ -5,10 +5,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 const version = JSON.parse(fs.readFileSync('package.json')).version
 const qa = {}
-for (const name of ['service', 'browser', 'cloud', 'package']) {
+for (const name of ['service', 'browser', 'cloud', 'package', 'noon-2.1']) {
   const file = 'qa/' + name + '-tests.txt'
   qa[file] = fs.readFileSync(file)
 }
+assert.match(qa['qa/noon-2.1-tests.txt'].toString(), /PASS packed NOON store/)
+assert.match(qa['qa/noon-2.1-tests.txt'].toString(), /PASS XLSX template roundtrip/)
 assert.match(qa['qa/package-tests.txt'].toString(), /PASS isolated integration sandbox/)
 assert.match(qa['qa/cloud-tests.txt'].toString(), /PASS local TLS/)
 assert.match(qa['qa/browser-tests.txt'].toString(), /PASS V2 MV3/)
