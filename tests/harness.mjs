@@ -34,6 +34,7 @@ export async function harness(run, fixture = {}, { device = false, offline = fal
       const code = fs.readFileSync(file, 'utf8').replaceAll('http://127.0.0.1:47821', app.base)
       fs.writeFileSync(file, code)
     }
+    const startup = performance.now()
     ctx = await chromium.launchPersistentContext(path.join(temp, 'profile'), {
       executablePath,
       channel: executablePath ? undefined : 'chromium',
@@ -54,7 +55,6 @@ export async function harness(run, fixture = {}, { device = false, offline = fal
         '--no-default-browser-check',
       ],
     })
-    ctx.setDefaultTimeout(6500)
     function hook(p) {
       p.on('pageerror', (e) => {
         errors.push(e.message)
@@ -67,9 +67,21 @@ export async function harness(run, fixture = {}, { device = false, offline = fal
     ctx.on('page', hook)
     page = ctx.pages()[0]
     hook(page)
-    const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
-    const base = new URL(worker.url()).protocol + '//' + new URL(worker.url()).host
-    console.log('Loaded MV3 worker in', ctx.browser()?.version())
+    // MV3 installation on a new profile can outlast an ordinary UI action on CI.
+    // Only accept the exact unpacked extension. Keep the shorter action limit
+    // for all actual interactions and never bypass a worker that failed to load.
+    const base = 'chrome-extension://' + unpackedId(extension)
+    const isExpectedWorker = (candidate) => candidate.url() === base + '/worker.js'
+    const worker =
+      ctx.serviceWorkers().find(isExpectedWorker) ||
+      (await ctx.waitForEvent('serviceworker', { predicate: isExpectedWorker, timeout: 30000 }))
+    console.log(
+      'Loaded MV3 worker in',
+      ctx.browser()?.version(),
+      Math.round(performance.now() - startup),
+      'ms',
+    )
+    ctx.setDefaultTimeout(6500)
     await page.goto(base + '/index.html')
     await page.locator(device ? '.profile' : '.auth').waitFor()
     const shot = async (name, p = page) =>
