@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Download,
   FileUp,
+  FileChartColumn,
   ListFilter,
   RefreshCw,
   Send,
@@ -29,6 +30,7 @@ import {
 import { numberOrNull } from '../domain.mjs'
 import { saveFile } from '../noon-files.mjs'
 import QuoteImport from './QuoteImport.jsx'
+import SelectionBrief from './SelectionBrief.jsx'
 import { insightCategories } from '../insight-rank.mjs'
 import '../selection.css'
 
@@ -181,11 +183,57 @@ function Evidence({ c, row }) {
   )
 }
 
+function AdEvidence({ c, row }) {
+  const { tr, k, n } = local(c)
+  const ad = row.ad
+  if (!ad) return null
+  const value = (x, unit) => (x == null ? '—' : n(x, 2) + unit)
+  const detail = [
+    ['costPerOrder', ' ' + c.currency, tr('花费 ', 'الإنفاق ') + value(ad.spend, '')],
+    ['conversion', '%', tr('点击 ', 'النقرات ') + n(row.clicks)],
+    ['roas', '×', tr('归因销售额 ', 'المبيعات ') + value(ad.revenue, '')],
+    ['acos', '%', tr('归因订单 ', 'الطلبات ') + n(row.orders)],
+  ]
+  return (
+    <section className="sl-ads" data-selection="ad-summary">
+      <div className="row spread wrap">
+        <strong>
+          {tr('广告对应商品', 'منتج الإعلان')} <bdi>{row.metricSku || tr('未提供编号', 'دون رمز')}</bdi>
+        </strong>
+        <bdi>{row.metricTerm}</bdi>
+        <small>
+          <bdi>
+            {[...new Set([row.metricFrom, row.metricDate?.slice(0, 10)].filter(Boolean))].join(' – ')}
+          </bdi>{' '}
+          · {c.currency}
+        </small>
+      </div>
+      <div className="sl-mini">
+        {detail.map(([key, unit, caption]) => (
+          <div key={key}>
+            <small>{k(key)}</small>
+            <bdi dir="ltr" data-selection-ad={key}>
+              {value(ad[key], unit)}
+            </bdi>
+            <small>{caption}</small>
+          </div>
+        ))}
+      </div>
+      <small>
+        {tr(
+          '按这一条广告记录计算。每单可能含多件，广告费需按件分摊后填入其他成本，避免重复扣除。',
+          'من سجل إعلاني واحد. قد يحتوي الطلب عدة وحدات. وزّع التكلفة على الوحدات وأدرجها مرة واحدة ضمن التكاليف الأخرى.',
+        )}
+      </small>
+    </section>
+  )
+}
+
 const blankPlan = { stage: 'watch', spec: '', note: '', confirmed: false, offer: null }
 function Editor({ c, row, close }) {
   const { tr, k, n, name } = local(c)
   const { currency, viewer } = c
-  const needsReview = row.offerChanged || row.expiredPlan
+  const needsReview = row.itemChanged || row.offerChanged || row.expiredPlan
   const [draft, setDraft] = useState(() => ({
     ...blankPlan,
     ...row.plan,
@@ -293,6 +341,7 @@ function Editor({ c, row, close }) {
           </Button>
         </div>
         {evidence && <Evidence c={c} row={row} />}
+        <AdEvidence c={c} row={row} />
         {!!row.offers.length && (
           <section className="sl-quotes">
             <button
@@ -475,8 +524,8 @@ function Editor({ c, row, close }) {
           {needsReview && (
             <Notice error>
               {tr(
-                '报价或成本已过期或变化。请核对当前报价和全部费用，再重新确认。',
-                'تغيّر السعر أو انتهت صلاحية التكلفة. راجع السعر والتكاليف قبل إعادة التأكيد.',
+                '上次确认已失效。请重新核对商品编号、广告词、报价和全部费用，再确认同款。',
+                'انتهى التأكيد السابق. راجع رمز المنتج وكلمة الإعلان والعرض والتكاليف ثم أعد تأكيد المطابقة.',
               )}
             </Notice>
           )}
@@ -486,7 +535,12 @@ function Editor({ c, row, close }) {
             data-selection-field="confirmed"
             onChange={(confirmed) => edit({ confirmed })}
           >
-            {tr('已核对供应商、规格及报价，确认可比', 'تحققت من المورد والمواصفات وقابلية مقارنة العرض')}
+            {row.orderEvidence
+              ? tr(
+                  '已核对广告对应商品与供应商报价，确认规格一致',
+                  'طابقت منتج الإعلان مع عرض المورّد والمواصفات',
+                )
+              : tr('已核对供应商、规格及报价，确认可比', 'تحققت من المورد والمواصفات وقابلية مقارنة العرض')}
           </CheckBox>
           <Input
             label={tr('跟进备注 · 不导出', 'ملاحظات خاصة غير مُصدّرة')}
@@ -626,6 +680,7 @@ export default function Selection({ c, report }) {
   const [limit, more] = useState(30)
   const [focused, focus] = useState(null)
   const [batch, showBatch] = useState(false)
+  const [brief, showBrief] = useState(false)
   const [exportError, failed] = useState(false)
   const rows = data.selection.rows
   const parts = Object.values(data.openData)
@@ -779,6 +834,14 @@ export default function Selection({ c, report }) {
               </Button>
             </div>
             <div className="row wrap">
+              <Button
+                icon={FileChartColumn}
+                data-selection="brief-open"
+                disabled={!visible.length}
+                onClick={() => showBrief(true)}
+              >
+                {tr('一页简报', 'ملخص الاختيار')}
+              </Button>
               <Button
                 icon={Send}
                 disabled={c.restricted || !newData}
@@ -999,6 +1062,7 @@ export default function Selection({ c, report }) {
         </section>
       )}
       {batch && <QuoteImport c={c} rows={visible} close={() => showBatch(false)} />}
+      {brief && <SelectionBrief c={c} rows={visible} close={() => showBrief(false)} />}
       {focused && <Editor c={c} row={focused} close={() => focus(null)} />}
     </div>
   )

@@ -29,6 +29,23 @@ const money = (n) => n.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
 const up = (n) => n.toDecimalPlaces(2, Decimal.ROUND_CEIL).toNumber()
 const down = (n) => n.toDecimalPlaces(2, Decimal.ROUND_FLOOR).toNumber()
 
+// A single attributed observation is not a per-unit charge. It is intentionally
+// never copied into "other" costs, even when the two numbers happen to agree.
+export function adEconomics({ orders, clicks, spend, revenue } = {}) {
+  const valid = (n) => Number.isFinite(n) && n >= 0
+  const ratio = (x, y, factor = 1) =>
+    valid(x) && valid(y) && y > 0 ? money(new Decimal(x).mul(factor).div(y)) : null
+  return {
+    spend: valid(spend) ? spend : null,
+    revenue: valid(revenue) ? revenue : null,
+    costPerOrder: ratio(spend, orders),
+    conversion: ratio(orders, clicks, 100),
+    roas: ratio(revenue, spend),
+    acos: ratio(spend, revenue, 100),
+    noRoom: valid(spend) && spend > 0 && valid(revenue) && spend >= revenue,
+  }
+}
+
 export function economics(values = {}) {
   const missing = []
   for (const key of Object.keys(planFields)) {
@@ -74,6 +91,8 @@ export function decide(row) {
   if (row.reasons?.includes('noOrders')) risk.push('emptyAds')
   if (row.reasons?.includes('loss')) risk.push('supplierLoss')
   if (row.sourceConflict) risk.push('conflict')
+  if (row.itemChanged) risk.push('itemChanged')
+  if (row.ad?.noRoom) risk.push('adDeficit')
   if (row.offerChanged) risk.push('offerChanged')
   if (row.expiredPlan) risk.push('planAge')
   if (row.calc?.impossible || (row.calc?.ready && !row.calc.passes)) risk.push('lowMargin')
@@ -114,6 +133,8 @@ export const matchSelection = (row, { category = 'all', query = '', decision = '
       row.label,
       row.ar,
       row.term,
+      row.metricSku,
+      row.metricTerm,
       row.plan?.spec,
       row.product?.name,
       ...row.offers.map((o) => o.title),

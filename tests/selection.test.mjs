@@ -8,8 +8,9 @@ import { openStore } from '../server/store.mjs'
 import { makeCatalog } from '../server/connectors.mjs'
 import { teamService } from '../server/team.mjs'
 import { insightService } from '../server/insights.mjs'
-import { economics, decide, matchSelection } from '../src/selection.mjs'
+import { adEconomics, economics, decide, matchSelection } from '../src/selection.mjs'
 import { quoteHeader, quoteFields, checkQuotes } from '../src/selection-quotes.mjs'
+import { briefModel } from '../src/selection-brief.mjs'
 import { completePlan, selectionNetwork, adRows, searchRows } from './selection-fixture.mjs'
 
 const day = '2026-12-12'
@@ -71,6 +72,40 @@ function harness(t, file = ':memory:') {
 const by = (response, name = '充电宝') => response.selection.rows.find((r) => r.label === name)
 const request = (row, plan = completePlan) => ({ key: row.key, version: row.version, plan })
 const denied = (p, code) => assert.rejects(p, (e) => e.publicCode === code)
+test('Selection · a management brief contains only scoped figures and catalog names with missing data and demo markers', async (t) => {
+  const { run, ads, refresh } = harness(t)
+  const c = { country: 'AE', currency: 'AED', lang: 'zh', i: (x) => x, num: String, demo: false }
+  const a = await ads()
+  const b = await run('planSave', request(by(a), { ...completePlan, note: '私密跟进信息' }))
+  const only = briefModel({ ...c, data: b }, [by(b)])
+  assert.deepEqual(
+    only.metrics.map(([, v]) => v),
+    ['—', '—', '1', '0'],
+  )
+  assert.doesNotMatch(JSON.stringify(only), /P-20|私密跟进信息|USB C 20W|104|利润率|https?:|@/)
+  const data = await refresh()
+  const item = by(data, '婴儿餐椅')
+  const view = briefModel({ ...c, data }, [item])
+  assert.equal(view.details.length, 1)
+  assert.equal(view.details[0].median, '249')
+  assert.equal(view.details[0].orders, '—')
+  assert.equal(view.metrics[0][1], '1')
+  assert.equal(view.metrics[1][1], '0')
+  assert.equal(view.metrics[2][1], '0')
+  const fake = {
+    ...item,
+    label: 'SECRET free text AB12',
+    metricSku: 'SECRET SKU',
+    ar: 'SECRET text',
+    term: 'SECRET',
+  }
+  const preview = briefModel({ ...c, data, lang: 'ar', demo: true }, [fake])
+  assert.doesNotMatch(JSON.stringify(preview), /SECRET/)
+  assert.match(preview.text, /تدريب/)
+  const paused = briefModel({ ...c, data }, [{ ...item, plan: { stage: 'paused' }, decision: 'risk' }])
+  assert.equal(paused.details.length, 0)
+  assert.equal(paused.metrics[3][1], '1')
+})
 test('Selection · cost inversion handles VAT, gross fees, explicit zero, unknowns, ceilings and price cuts', () => {
   const r = economics(completePlan)
   // 115 / 1.15 - 11.50 - 8.50 - 5 - (115 * 20%) = 52 AED, i.e. 104 CNY at 0.5 AED/CNY.
@@ -179,6 +214,77 @@ test('Selection · plan version, owner, demo, country, input validation and remo
     s.rows("SELECT record FROM audit WHERE owner=? AND action='selectionSaved'", owner).length,
     1,
   )
+})
+test('Selection · ad ratios are for a single report row, preserve zero and block unsustainable spend', async (t) => {
+  assert.deepEqual(adEconomics({ orders: 6, clicks: 35, spend: 45, revenue: 360 }), {
+    spend: 45,
+    revenue: 360,
+    costPerOrder: 7.5,
+    conversion: 17.14,
+    roas: 8,
+    acos: 12.5,
+    noRoom: false,
+  })
+  assert.deepEqual(adEconomics({ orders: 0, clicks: 12, spend: 0 }), {
+    spend: 0,
+    revenue: null,
+    costPerOrder: null,
+    conversion: 0,
+    roas: null,
+    acos: null,
+    noRoom: false,
+  })
+  assert.equal(adEconomics({ spend: 32, revenue: 0 }).noRoom, true)
+  assert.equal(adEconomics({ spend: 32, revenue: 32 }).noRoom, true)
+  assert.equal(adEconomics({ spend: 32 }).noRoom, false)
+  assert.equal(adEconomics({ orders: 4, clicks: 0 }).conversion, null)
+  const { run } = harness(t)
+  const matrix = structuredClone(adRows)
+  matrix[1][7] = '480'
+  const data = await run('import', { from: day, to: day, source: 'noon_ads', matrix })
+  const reviewed = by(await run('planSave', request(by(data))))
+  assert.equal(reviewed.ad.costPerOrder, 80)
+  assert.equal(reviewed.calc.profit, 55)
+  assert.equal(reviewed.decision, 'risk')
+  assert.ok(reviewed.reasons.includes('adDeficit'))
+})
+test('Selection · confirmation belongs to the reviewed item, never a different SKU in the same topic', async (t) => {
+  const { run, ads, tick } = harness(t)
+  const trial = await run('planSave', request(by(await ads())))
+  assert.equal(by(trial).decision, 'trial')
+  assert.equal(by(trial).metricSku, 'P-20')
+  const replace = async (data, sku, orders) => {
+    await run('remove', { id: data.batches.find((b) => b.source === 'noon_ads').id })
+    tick(1000)
+    const matrix = structuredClone(adRows)
+    matrix[1][1] = sku
+    matrix[1][5] = orders
+    return run('import', { from: day, to: day, source: 'noon_ads', matrix })
+  }
+  const newer = await replace(trial, 'P-20', '7')
+  assert.equal(by(newer).decision, 'trial')
+  const changed = by(await replace(newer, 'P-80', '8'))
+  assert.equal(changed.metricSku, 'P-80')
+  assert.equal(changed.decision, 'risk')
+  assert.ok(changed.reasons.includes('itemChanged'))
+  await denied(run('planSave', request(changed)), 'selectionConflict')
+  const letter = (await run('push')).inbox[0]
+  assert.equal(letter.selection.items.find((x) => x.label === '充电宝').decision, 'risk')
+  const reviewed = by(await run('planSave', { ...request(changed), reviewed: true }))
+  assert.equal(reviewed.decision, 'trial')
+  assert.equal(matchSelection(reviewed, { query: 'p-80' }), true)
+})
+test('Selection · a supplier confirmed before ad import still needs an attribution check', async (t) => {
+  const { run, ads, search } = harness(t)
+  const row = by(await search())
+  await run('planSave', request(row))
+  const changed = by(await ads())
+  assert.equal(changed.itemChanged, true)
+  assert.equal(changed.decision, 'risk')
+  await denied(run('planSave', request(changed)), 'selectionConflict')
+  const pending = by(await run('planSave', request(changed, { ...completePlan, confirmed: false })))
+  assert.equal(pending.decision, 'check')
+  assert.equal(by(await run('planSave', request(pending))).decision, 'trial')
 })
 test('Selection · one offer price history per day, stale plans survive without stale demand, outage visible', async (t) => {
   const { refresh, run, tick, network } = harness(t)

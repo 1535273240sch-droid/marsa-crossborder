@@ -1,7 +1,15 @@
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import { hash, strict } from './store.mjs'
-import { economics, planFields, validField, stages, priority, decide } from '../src/selection.mjs'
+import {
+  adEconomics,
+  economics,
+  planFields,
+  validField,
+  stages,
+  priority,
+  decide,
+} from '../src/selection.mjs'
 import { discussionProduct } from '../src/insight-rank.mjs'
 import { shiftDay } from '../src/discussions.mjs'
 
@@ -45,6 +53,29 @@ export const revisions = (plans) => plans.map((p) => [p.key, p.plan.revision])
 // Resource keys are derived only from a market + standardized product topic, never post identifiers.
 const reference = (prefix, value) => prefix + '_' + Buffer.from(hash(value), 'hex').toString('base64url')
 const keyOf = (scope, label) => reference('topic', JSON.stringify([scope, label]))
+// The same topic may represent a different SKU tomorrow. A manual confirmation
+// is valid for the product and offer it referred to, never for a whole category.
+// Without a SKU, a keyword is ambiguous. Tie it to its report window as well.
+const identity = (row, offer) =>
+  reference(
+    'item',
+    JSON.stringify([
+      row.key,
+      row.category,
+      row.product?.id,
+      row.product?.name,
+      offer?.ref,
+      offer?.title,
+      row.orderEvidence
+        ? [
+            row.metricSource,
+            row.metricSku,
+            row.metricTerm,
+            ...(row.metricSku ? [] : [row.metricFrom, row.metricDate]),
+          ]
+        : null,
+    ]),
+  )
 const textMatch = (a, b) => a.normalize('NFKC').toLowerCase().includes(b.normalize('NFKC').toLowerCase())
 const dayIn = (at, country) =>
   new Date(Date.parse(at) + (country === 'SA' ? 3 : 4) * 3600000).toISOString().slice(0, 10)
@@ -166,6 +197,7 @@ export function buildSelection({
     row.metricSource = topic.metricSource
     row.metricTerm = topic.metricTerm
     row.metricSku = topic.metricSku
+    if (row.metricSource === (demo ? 'demo' : 'noon_ads')) row.ad = adEconomics(topic)
     row.metricDate = topic.metricDate || topic.metricTo
     row.metricFrom = topic.metricFrom
     row.orders = topic.orders
@@ -208,6 +240,9 @@ export function buildSelection({
       !row.offers.some(
         (o) => o.ref === saved.plan.offer && o.available && o.price > 0 && o.price === saved.plan.observed,
       )
+    const chosen = row.offers.find((o) => o.ref === saved.plan.offer)
+    row.itemChanged =
+      !!saved.plan.confirmed && !row.offerChanged && saved.plan.identity !== identity(row, chosen)
     row.calc = economics(saved.plan)
   }
   const rows = []
@@ -250,7 +285,9 @@ export function updateSelection(s, owner, scope, board, input, prior, at) {
   strict(!plan.offer || chosen, 'selectionConflict')
   // A note edit cannot implicitly renew a stale comparison.
   strict(
-    !plan.confirmed || !(current.offerChanged || current.expiredPlan) || input.reviewed === true,
+    !plan.confirmed ||
+      !(current.itemChanged || current.offerChanged || current.expiredPlan) ||
+      input.reviewed === true,
     'selectionConflict',
   )
   const item = s.save(
@@ -264,6 +301,7 @@ export function updateSelection(s, owner, scope, board, input, prior, at) {
       category: current.category,
       plan: {
         ...plan,
+        identity: plan.confirmed ? identity(current, chosen) : null,
         observed: chosen?.price ?? null,
         day: board.day,
         at: new Date(at).toISOString(),

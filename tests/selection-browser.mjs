@@ -76,6 +76,25 @@ await harness(
       return strFromU8(data['xl/worksheets/sheet1.xml'])
     }
 
+    const exportBrief = async (suffix, demo = false) => {
+      await q('brief-open').click()
+      await q('brief').waitFor()
+      const note = await q('brief-text').inputValue()
+      assert.doesNotMatch(note, /PRIVATE-PLAN-QA-350|USB C 20W|private-author-qa|P-20|https?:|@/)
+      assert.equal(/练习数据|تدريب/.test(note), demo)
+      const [download] = await Promise.all([p.waitForEvent('download'), q('brief-png').click()])
+      const file = path.join(shots, 'selection-350-brief-' + suffix + '.png')
+      await download.saveAs(file)
+      assert.equal(download.suggestedFilename().includes('DEMO-'), demo)
+      const bytes = fs.readFileSync(file)
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+      assert.equal(bytes.readUInt32BE(16), 1400)
+      assert.ok(bytes.readUInt32BE(20) >= 1468)
+      assert.ok(bytes.length > 15000)
+      await p.keyboard.press('Escape')
+      await q('brief').waitFor({ state: 'hidden' })
+      return note
+    }
     await ready()
     await q('board').waitFor()
     assert.equal(await p.locator('.auth').count(), 0)
@@ -144,6 +163,10 @@ await harness(
         assert.ok(!visit.decisions.some((d) => d.decision === 'trial'))
         assert.equal(visit.decisions.length, Number(visit.topics))
         await exportBook(country)
+        const note = await exportBrief(country)
+        assert.ok(note.includes(String(visit.priced)))
+        assert.ok(note.includes(visit.currency))
+        assert.match(note, /当前未见对应广告记录/)
         console.log('PASS live public market only, no store connections:', country)
       }
       assert.deepEqual(errors, [])
@@ -185,6 +208,15 @@ await harness(
     assert.equal(await row('充电宝').getAttribute('data-decision'), 'cost')
     assert.equal(await row('耳机').getAttribute('data-decision'), 'risk')
     await row('充电宝').click()
+    assert.match(await q('ad-summary').innerText(), /P-20/)
+    for (const [key, expected] of Object.entries({
+      costPerOrder: 7.5,
+      conversion: 17.14,
+      roas: 8,
+      acos: 12.5,
+    })) {
+      assert.equal(Number((await q(key, 'selection-ad').innerText()).replace(/[^\d.]/g, '')), expected, key)
+    }
     await q('evidence').click()
     assert.match(await q('editor').innerText(), /归因订单\s*6/)
     await q('evidence').click()
@@ -263,7 +295,15 @@ await harness(
     await q('decision').selectOption('trial')
     assert.equal(await p.locator('[data-selection-row]').count(), 1)
     const filtered = await exportBook('filtered')
+    const text = await exportBrief('fixture')
+    assert.match(text, /先核样/)
+    assert.match(text, /当前筛选\s*1\s*\//)
+    assert.doesNotMatch(text, /婴儿餐椅|耳机/)
     assert.match(filtered, /充电宝/)
+    assert.match(filtered, /P-20/)
+    assert.match(filtered, /每单广告费/)
+    assert.match(filtered, /<v>7\.5<\/v>/)
+    assert.match(filtered, /<v>17\.14<\/v>/)
     assert.doesNotMatch(filtered, /婴儿餐椅|耳机/)
     await q('reset').click()
     await exportBook('demo-fixture')
@@ -300,6 +340,7 @@ await harness(
     await ready()
     await layout('ar')
     await exportBook('ar', 'ar')
+    assert.match(await exportBrief('ar'), /ملخص الاختيار/)
     await row('充电宝').click()
     await q('editor').waitFor()
     assert.equal(await field('note').inputValue(), marker)
@@ -311,6 +352,10 @@ await harness(
     await act('demo', 'insight-mode')
     await act('seed', 'insight')
     await tab('selection')
+    assert.match(await exportBrief('ar-demo', true), /تدريب/)
+    console.log(
+      'PASS local management card PNG, summary, redaction, filtered scope, Chinese, Arabic and training label',
+    )
     assert.equal(
       await p
         .locator('[data-selection-stat="4"]')

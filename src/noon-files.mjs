@@ -210,9 +210,12 @@ export async function readTable(file, kind) {
 }
 export function saveFile(name, data) {
   const blob = new Blob([data], {
-    type: name.endsWith('.xlsx')
-      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      : 'text/plain;charset=utf-8',
+    type:
+      name.endsWith('.png') && data instanceof Blob && data.type === 'image/png'
+        ? 'image/png'
+        : name.endsWith('.xlsx')
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'text/plain;charset=utf-8',
   })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

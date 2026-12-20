@@ -37,7 +37,17 @@ assert.match(qa['qa/cloud-tests.txt'].toString(), /PASS local TLS/)
 assert.match(qa['qa/browser-tests.txt'].toString(), /PASS V2 MV3/)
 // Never glob an operator's QA directory. Include only isolated synthetic screens
 // from the selection test. Public data workbooks and real store views stay local.
-for (const part of ['start', 'zh', 'ar', 'zh-mobile', 'ar-mobile', 'quotes', 'cost', 'cost-ar']) {
+for (const part of [
+  'start',
+  'zh',
+  'ar',
+  'zh-mobile',
+  'ar-mobile',
+  'quotes',
+  'cost',
+  'cost-ar',
+  'brief-ar-demo',
+]) {
   const file = 'qa/run/selection-350-' + part + '.png'
   assert.ok(!fs.lstatSync(file).isSymbolicLink())
   const png = fs.readFileSync(file)

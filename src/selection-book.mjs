@@ -22,6 +22,12 @@ const words = {
   supplierLoss: ['货源原测算未盈利', 'تقدير المورّد غير مربح'],
   conflict: ['品类归属冲突', 'تعارض الفئة'],
   offerChanged: ['参考报价变化或失效', 'تغيّر السعر أو انتهى العرض'],
+  itemChanged: ['对应商品或广告记录已变，重新核对同款', 'تغيّر المنتج أو الإعلان، أعد مطابقة الصنف'],
+  adDeficit: ['广告花费已达到或超过归因销售额', 'تكلفة الإعلان تساوي المبيعات المنسوبة أو تتجاوزها'],
+  costPerOrder: ['每单广告费', 'تكلفة الإعلان للطلب'],
+  conversion: ['点击转化率', 'معدل تحويل النقرات'],
+  roas: ['广告回报倍数', 'عائد الإنفاق الإعلاني'],
+  acos: ['广告费占比', 'نسبة تكلفة الإعلان'],
   planAge: ['成本方案超过两周', 'تقديرات أقدم من أسبوعين'],
   lowMargin: ['未达目标利润', 'الهامش المستهدف غير متحقق'],
   priceDrop: ['降价一成将不盈利', 'لا ربح بعد تخفيض ١٠٪'],
@@ -113,6 +119,13 @@ export function selectionBook(c, rows) {
       k('profit'),
       k('margin') + ' %',
       k('downside'),
+      tr('广告商品编号', 'رمز المنتج الإعلاني'),
+      tr('广告花费', 'تكلفة الإعلان'),
+      tr('广告归因销售额', 'المبيعات المنسوبة'),
+      k('costPerOrder'),
+      k('conversion') + ' %',
+      k('roas'),
+      k('acos') + ' %',
     ],
   ]
   const plans = [
@@ -154,6 +167,9 @@ export function selectionBook(c, rows) {
       tr('讨论片段', 'النقاشات'),
       tr('求购', 'الاستفسارات'),
       tr('投诉', 'الشكاوى'),
+      tr('商品编号', 'رمز المنتج'),
+      tr('广告花费', 'تكلفة الإعلان') + ' ' + currency,
+      tr('归因销售额', 'المبيعات المنسوبة') + ' ' + currency,
     ],
   ]
   const health = [
@@ -196,12 +212,19 @@ export function selectionBook(c, rows) {
       r.calc?.profit,
       r.calc?.margin,
       r.calc?.downside,
+      r.metricSku,
+      r.ad?.spend,
+      r.ad?.revenue,
+      r.ad?.costPerOrder,
+      r.ad?.conversion,
+      r.ad?.roas,
+      r.ad?.acos,
     ])
     if (p)
       plans.push([
         ...prefix,
         p.spec,
-        p.confirmed ? yes : no,
+        p.confirmed && !r.itemChanged && !r.offerChanged && !r.expiredPlan ? yes : no,
         p.at,
         ...Object.keys(planFields).map((a) => p[a]),
         ...modelResults.map((a) => r.calc?.[a]),
@@ -232,6 +255,12 @@ export function selectionBook(c, rows) {
         s.unit,
         nullish(s.clicks),
         nullish(s.orders),
+        null,
+        null,
+        null,
+        s.sku,
+        s.spend,
+        s.revenue,
       ])
     if (r.licensed)
       evidence.push([
@@ -313,6 +342,13 @@ export function selectionBook(c, rows) {
       tr(
         '采用代表性广告记录，不累计不同口径的报告。成交证据不等同于实际结算。',
         'سجل إعلاني مرجعي دون جمع تقارير مختلفة. راجع التسوية الفعلية.',
+      ),
+    ],
+    [
+      tr('广告口径', 'مقاييس الإعلان'),
+      tr(
+        '每单广告费为花费除以归因订单，点击转化率为归因订单除以点击。广告回报倍数为归因销售额除以花费，广告费占比为花费除以归因销售额。分母为零或缺失则留空。每单费用不等同于单件费用，未自动计入试算。',
+        'تكلفة الطلب هي الإنفاق على الطلبات المنسوبة، والتحويل هو الطلبات على النقرات. العائد هو المبيعات على الإنفاق ونسبة التكلفة هي العكس. المقام صفر أو مفقود يترك فراغاً. لا تضاف تكلفة الطلب إلى تكلفة الوحدة تلقائياً.',
       ),
     ],
     [
