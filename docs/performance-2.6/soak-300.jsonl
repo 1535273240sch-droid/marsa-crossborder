@@ -1,0 +1,9 @@
+{"time":"2026-12-19T07:07:06.054Z","size":1000,"users":20,"stateBytes":828}
+{"time":"2026-12-19T07:07:06.090Z","phase":"running","seconds":300,"start":"2026-12-19T07:07:06.090Z"}
+{"time":"2026-12-19T07:08:06.106Z","phase":"minute","elapsed":60,"ops":400,"writes":7,"p50":35.2,"p95":70.6,"p99":117,"max":122.9,"sheets":7,"peakMiB":112,"rssMiB":95,"loopMaxMs":89,"cache":{"entries":116,"estimatedBytes":2946184,"hits":280,"misses":116}}
+{"time":"2026-12-19T07:09:06.127Z","phase":"minute","elapsed":120,"ops":800,"writes":14,"p50":37.3,"p95":46.1,"p99":53.5,"max":54.6,"sheets":14,"peakMiB":101,"rssMiB":101,"loopMaxMs":87,"cache":{"entries":213,"estimatedBytes":5897876,"hits":572,"misses":213}}
+{"time":"2026-12-19T07:10:06.139Z","phase":"minute","elapsed":180,"ops":1200,"writes":20,"p50":33.4,"p95":57.9,"p99":68.5,"max":68.6,"sheets":20,"peakMiB":102,"rssMiB":102,"loopMaxMs":125,"cache":{"entries":217,"estimatedBytes":6019612,"hits":961,"misses":217}}
+{"time":"2026-12-19T07:11:06.143Z","phase":"minute","elapsed":240.1,"ops":1600,"writes":27,"p50":29.7,"p95":48.9,"p99":58.4,"max":58.5,"sheets":27,"peakMiB":103,"rssMiB":103,"loopMaxMs":104,"cache":{"entries":220,"estimatedBytes":6110920,"hits":1349,"misses":220}}
+{"time":"2026-12-19T07:12:06.094Z","phase":"minute","elapsed":300,"ops":2000,"writes":34,"p50":24.6,"p95":34.9,"p99":40.6,"max":40.7,"sheets":34,"peakMiB":104,"rssMiB":100,"loopMaxMs":27,"cache":{"entries":220,"estimatedBytes":6110920,"hits":1738,"misses":220}}
+{"time":"2026-12-19T07:12:06.095Z","phase":"duration","seconds":300,"ops":2000,"writes":34,"maxP95":70.6,"peakMiB":112,"longestGapMs":3024.6}
+{"time":"2026-12-19T07:12:06.126Z","phase":"complete","sheets":34,"peakMiB":100,"rssMiB":100,"loopMaxMs":0,"cache":{"entries":220,"estimatedBytes":6110920,"hits":1738,"misses":220},"integrity":"ok"}

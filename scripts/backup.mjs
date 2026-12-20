@@ -44,7 +44,10 @@ export async function snapshot(dir = directory) {
     output.exec('PRAGMA journal_mode=DELETE; DELETE FROM sessions;')
     if (output.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='invites'").get())
       output.exec('DELETE FROM invites; DELETE FROM vouchers WHERE used_at IS NULL;')
-    output.exec('VACUUM;')
+    // Meta credentials and personal data cannot be restored after revocation.
+    output.exec(
+      'DROP TABLE IF EXISTS meta_events; DROP TABLE IF EXISTS meta_accounts; DROP TABLE IF EXISTS meta_revocations; DROP TABLE IF EXISTS noon_grants; VACUUM;',
+    )
     check(output)
   } finally {
     output.close()
@@ -86,7 +89,9 @@ export async function restore(dir, source) {
   const staged = new DatabaseSync(temp)
   try {
     check(staged)
-    staged.exec('DELETE FROM sessions;')
+    staged.exec(
+      'DELETE FROM sessions; DROP TABLE IF EXISTS meta_events; DROP TABLE IF EXISTS meta_accounts; DROP TABLE IF EXISTS meta_revocations; DROP TABLE IF EXISTS noon_grants;',
+    )
   } finally {
     staged.close()
   }

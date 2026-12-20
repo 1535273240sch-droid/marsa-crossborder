@@ -1,9 +1,9 @@
 import { CompactEncrypt, compactDecrypt, importSPKI, base64url } from 'jose'
 const utf8 = new TextEncoder()
-export function transport(base, storage) {
+export function transport(base, storage, send = (...args) => fetch(...args)) {
   let publicKey
   async function getKey() {
-    const response = await fetch(base + '/key', {
+    const response = await send(base + '/key', {
       signal: AbortSignal.timeout(5000),
       cache: 'no-store',
       redirect: 'error',
@@ -24,7 +24,7 @@ export function transport(base, storage) {
       const body = await new CompactEncrypt(utf8.encode(JSON.stringify(req)))
         .setProtectedHeader({ alg: 'RSA-OAEP-256', enc: 'A256GCM' })
         .encrypt(publicKey)
-      const response = await fetch(base + '/action', {
+      const response = await send(base + '/action', {
         method: 'POST',
         body,
         headers: { 'Content-Type': 'application/jose' },

@@ -280,6 +280,13 @@ progress {
 .popup p {
   font-size: 13px;
 }
+.popup.standalone-tools {
+  margin: clamp(1rem, 5vh, 4rem) auto;
+  width: min(470px, 96vw);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: white;
+}
 .popup > .tabs {
   justify-content: space-between;
   border-bottom: 1px solid var(--border);
@@ -297,6 +304,14 @@ progress {
 .in-popup .popup {
   max-height: 596px;
   overflow: auto;
+}
+.popup .shortcuts {
+  align-items: stretch;
+  gap: 7px;
+}
+.popup:lang(zh) .shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 0.94fr 1.17fr 1fr 1.17fr;
 }
 .shortcuts .btn {
   flex: 1;
@@ -548,3 +563,10 @@ progress {
     transition: none !important;
   }
 }
+
+/* Product lists are paged on the server. Let Chromium skip offscreen card layout. */
+.catalog-grid .item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+.catalog-pager {font-variant-numeric:tabular-nums;gap:12px;font-size:13px}

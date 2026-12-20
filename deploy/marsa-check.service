@@ -1,0 +1,14 @@
+[Unit]
+Description=MARSA local capacity and backup checks
+After=marsa.service
+
+[Service]
+Type=oneshot
+User=marsa
+WorkingDirectory=/opt/marsa
+Environment=MARSA_DATA=/var/lib/marsa
+ExecStart=/usr/bin/node --no-warnings scripts/ops.mjs
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

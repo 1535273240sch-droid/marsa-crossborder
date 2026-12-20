@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
+import NoonSession from './NoonSession.jsx'
+import { matchingShop } from '../noon-observation.mjs'
 import {
   Check,
   Plus,
@@ -115,10 +117,11 @@ function initial(product) {
   }
 }
 function Setup({ shop, execute, locked }) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   const [v, set] = useState(
     shop.noon || {
       country: shop.currency === 'AED' ? 'AE' : 'SA',
+      ...(shop.browserProject ? { project: shop.browserProject, store: shop.code } : {}),
       model: 'noon',
       fulfillment: 'FBP',
       warehouse: '',
@@ -145,9 +148,15 @@ function Setup({ shop, execute, locked }) {
     <section className="panel stack">
       <h2>
         <Store size={18} />
-        {t('nSetup')}
+        {shop.browserProject ? (lang === 'ar' ? 'إعداد ملف المنتج' : '刊登文件设置') : t('nSetup')}
       </h2>
-      <p>{t('nParams')}</p>
+      <p>
+        {shop.browserProject
+          ? lang === 'ar'
+            ? 'تم تعبئة المتجر والمشروع. تحقق من الشريك ومعلومات الشحن قبل إنشاء الملف.'
+            : '官网已识别项目、店铺和站点。制作刊登文件时，再核对合作伙伴编号和履约信息。'
+          : t('nParams')}
+      </p>
       <form
         className="stack"
         onSubmit={(e) => {
@@ -191,7 +200,7 @@ function Setup({ shop, execute, locked }) {
                 variant="primary"
                 disabled={!checked || shop.currency !== sites[v.country]}
               >
-                {t('nBind')}
+                {shop.browserProject ? (lang === 'ar' ? 'حفظ محليًا' : '保存本机设置') : t('nBind')}
               </Button>
             </div>
           </>
@@ -1266,10 +1275,12 @@ function Desk({ shop, product }) {
   )
 }
 export default function Noon({ product }) {
-  const { state, go, t } = useApp()
+  const { state, go, t, noonSession, lang } = useApp()
   const shops = state.shops.filter((s) => s.platform === 'Noon')
   const [id, choose] = useState(product?.aiShop || '')
-  const shop = shops.find((s) => s.id === id) || shops[0]
+  const auto = matchingShop(shops, noonSession.current)
+  const active = noonSession.current?.view === 'store'
+  const shop = shops.find((s) => s.id === id) || auto || (!active ? shops[0] : null)
   const p = shop?.noon
   return (
     <Page
@@ -1277,12 +1288,29 @@ export default function Noon({ product }) {
       subtitle={t('nSub')}
       actions={
         <Button icon={Store} onClick={() => go('stores')}>
-          {t('stores')}
+          {t(state.user.local ? 'stores' : 'nOAuthShops')}
         </Button>
       }
     >
       <div className="noon stack">
-        {!shop ? (
+        {state.user.local && <NoonSession onPrepare={() => choose('')} />}
+        {active && shop && shop.id !== auto?.id && (
+          <Notice error>
+            {lang === 'ar'
+              ? 'المتجر المحدد يدويًا يختلف عن المتجر المفتوح.'
+              : '当前手动选择的本机档案与官网店铺不一致，操作前请核对。'}
+          </Notice>
+        )}
+        {!shop && active ? (
+          shops.length > 0 ? (
+            <Select
+              label={t('nShop')}
+              items={[['', '—'], ...shops.map((s) => [s.id, s.name + ' · ' + s.code])]}
+              value=""
+              onChange={choose}
+            />
+          ) : null
+        ) : !shop ? (
           <Empty icon={ClipboardList} title={t('nSetup')} text={t('nNoShop')}>
             <Button variant="primary" onClick={() => go('stores')}>
               {t('stores')}

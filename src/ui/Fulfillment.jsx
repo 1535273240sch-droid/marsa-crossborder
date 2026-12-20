@@ -155,7 +155,7 @@ function Orders({ f, d, shop, can, run, ask, alert, now, viewer }) {
               {f('seed')}
             </Button>
           )}
-          {d.system === 'DirectShip' && (
+          {d.channel === 'file' && (
             <>
               <Button onClick={() => csv('directship', [csvColumns])}>{f('iTemplate')}</Button>
               <label className="btn">
@@ -886,7 +886,7 @@ function Review({ f, action, shop, d, busy, go, close }) {
 const tabs = ['orderTab', 'stockTab', 'shipTab', 'returnTab', 'connectTab']
 function Board({ shop, f }) {
   const { t, state } = useApp()
-  const [channel, source] = useState('file'),
+  const [channel, source] = useState(shop.noonLinked ? 'official' : 'file'),
     [tab, change] = useState('orderTab'),
     [d, fill] = useState(null),
     [error, alert] = useState(''),
@@ -943,7 +943,7 @@ function Board({ shop, f }) {
     return () => clearInterval(timer)
   }, [])
   const can = (k) =>
-    !viewer && !d.pending && (d.writes.includes(k) || (k === 'record' && d.system === 'DirectShip'))
+    !viewer && !d.pending && (d.writes.includes(k) || (k === 'record' && d.channel === 'file'))
   const ask = (op, args, summary) => review({ op, args, summary, rev: d.rev })
   const props = { f, d, shop, can, run, ask, alert, now, viewer }
   const Component = [Orders, Inventory, Packages, Returns, Connections][tabs.indexOf(tab)]
@@ -978,8 +978,14 @@ function Board({ shop, f }) {
       {d && (
         <>
           <div className={'f-banner ' + channel}>
-            <span>{f(channel === 'file' ? 'fileHint' : channel === 'demo' ? 'demoHint' : 'liveHint')}</span>
-            <strong>{d.system === 'demo' ? 'TEST' : d.system}</strong>
+            <span>
+              {channel === 'official' && shop.noonLinked
+                ? f('oauthHint')
+                : f(channel === 'file' ? 'fileHint' : channel === 'demo' ? 'demoHint' : 'liveHint')}
+            </span>
+            <strong>
+              {d.system === 'demo' || (channel === 'official' && shop.noonFixture) ? 'TEST' : d.system}
+            </strong>
           </div>
           {!d.connected && channel === 'file' && <small>{f('notSet')}</small>}
           {d.pending && <Notice error>{t('fUncertain')}</Notice>}
@@ -987,6 +993,7 @@ function Board({ shop, f }) {
           {viewer && <Notice>{t('nViewer')}</Notice>}
           <div className="f-metrics">
             {workSummary(d, now).map((n, i) => {
+              if (d.oauth && i >= 3) return null
               const Icon = [ClipboardList, Clock3, Boxes, Truck, PackageX][i]
               return (
                 <button
@@ -1002,11 +1009,13 @@ function Board({ shop, f }) {
             })}
           </div>
           <div className="row wrap n-links">
-            {tabs.map((k) => (
-              <Button key={k} aria-pressed={k === tab} onClick={() => navigate(k)}>
-                {f(k)}
-              </Button>
-            ))}
+            {tabs
+              .filter((k) => !d.oauth || !['shipTab', 'returnTab'].includes(k))
+              .map((k) => (
+                <Button key={k} aria-pressed={k === tab} onClick={() => navigate(k)}>
+                  {f(k)}
+                </Button>
+              ))}
           </div>
           <fieldset disabled={viewer || busy} className="stack n-desk">
             <Component key={channel + d.rev} {...props} />
@@ -1021,7 +1030,7 @@ export default function Fulfillment() {
   const { t, go, state } = useApp()
   const f = (k) => t('f_' + k)
   const shops = state.shops.filter((s) => s.platform === 'Noon' && s.noon?.fulfillment === 'FBP')
-  const [id, choose] = useState('')
+  const [id, choose] = useState(shops.find((x) => x.noonLinked)?.id || '')
   const shop = shops.find((x) => x.id === id) || shops[0]
   return (
     <Page
@@ -1064,7 +1073,7 @@ export default function Fulfillment() {
                 noon
               </div>
             </div>
-            <Board key={shop.id + ':' + shop.noon.rev} shop={shop} f={f} />
+            <Board key={shop.id + ':' + shop.noon.rev + ':' + !!shop.noonLinked} shop={shop} f={f} />
           </>
         )}
       </div>

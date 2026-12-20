@@ -252,14 +252,14 @@ export function download(name, data) {
   a.click()
   if (url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
-export function Export({ kind, ids }) {
+export function Export({ kind, ids, catalog, count }) {
   const { t, run } = useApp()
   return (
     <Button
       icon={Download}
-      disabled={!ids.length}
+      disabled={catalog ? !count : !ids.length}
       onClick={() =>
-        run(async () => download('Marsa-' + kind + '.csv', await api('export', { kind, ids })))
+        run(async () => download('Marsa-' + kind + '.csv', await api('export', { kind, ids, catalog })))
       }
     >
       {t('export')}

@@ -38,13 +38,27 @@ import {
   IconBtn,
   CheckBox,
 } from './ui/base.jsx'
-import { api, token, language, pin, isExtension, popup, hosted, serviceUrl, tokenKey } from './client.mjs'
+import {
+  api,
+  token,
+  language,
+  pin,
+  isExtension,
+  popup,
+  hosted,
+  personal,
+  serviceUrl,
+  tokenKey,
+  localKey,
+  enterWorkspace,
+} from './client.mjs'
 import { locale } from './i18n.mjs'
-import Catalog, { eligible } from './ui/Catalog.jsx'
+import Catalog from './ui/Catalog.jsx'
 import CalculatorView from './ui/Calculator.jsx'
 import Shipping, { Logs, Settings as Account } from './ui/Shipping.jsx'
 import Studio from './ui/Studio.jsx'
 import Popup from './ui/Popup.jsx'
+import NoonSession, { useNoonSession } from './ui/NoonSession.jsx'
 import './style.css'
 import './screens.css'
 import { Team, Stores } from './ui/Workspace.jsx'
@@ -265,8 +279,8 @@ function Login({ reload }) {
 function Shell({ page, payload, logout }) {
   const { state, go, t, num } = useApp()
   const [menu, show] = useState(false)
-  const { user, products, cfg } = state
-  const unread = products.filter((p) => p.unread && eligible(p, user.prefs)).length
+  const { user, cfg } = state
+  const unread = state.catalog.unread
   return (
     <div className="shell">
       {menu && <button className="shade" aria-label={t('close')} onClick={() => show(false)} />}
@@ -306,10 +320,12 @@ function Shell({ page, payload, logout }) {
               show(false)
             }}
           >
-            <bdi>{user.email.split('@')[0]}</bdi>
-            <small>{t(user.role)}</small>
+            <bdi>{user.local && user.prefs.lang === 'ar' ? 'مساحة محلية' : user.email.split('@')[0]}</bdi>
+            <small>
+              {user.local ? (user.prefs.lang === 'ar' ? 'على هذا الجهاز' : '仅此电脑') : t(user.role)}
+            </small>
           </button>
-          <IconBtn label={t('logout')} icon={LogOut} onClick={logout} />
+          {!user.local && <IconBtn label={t('logout')} icon={LogOut} onClick={logout} />}
         </div>
       </aside>
       <main className="main">
@@ -323,8 +339,10 @@ function Shell({ page, payload, logout }) {
                 : t('tag')}
           </div>
           <div className="grow" />
+          {user.local && <NoonSession mini />}
           <button className="environment" title={t('online')} onClick={() => go('settings')}>
             <i />
+            {!cfg.sandbox && t('warehouse') + ' · '}
             {t(cfg.sandbox ? 'lab' : cfg.warehouse ? 'remote' : 'local')}
           </button>
           <span className="divider" />
@@ -334,7 +352,11 @@ function Shell({ page, payload, logout }) {
           className="workspace"
           key={page + ':' + state.user.id + ':' + (page === 'team' ? state.team?.id || 'new' : '')}
         >
-          {page === 'insights' ? (
+          {(needsProducts(page) && !state.pickerReady) ||
+          (page === 'logs' && !state.hasLogs) ||
+          (taskView(page) && taskView(page) !== state.taskView) ? (
+            <LoaderCircle className="spin" />
+          ) : page === 'insights' ? (
             <Insights />
           ) : page === 'advisor' ? (
             <Advisor product={payload} />
@@ -377,6 +399,8 @@ function Shell({ page, payload, logout }) {
     </div>
   )
 }
+const taskView = (p) => (['studio', 'shipping'].includes(p) ? p : '')
+const needsProducts = (p) => !popup && ['cost', 'team', 'stores', 'noon', 'advisor', 'insights'].includes(p)
 function App() {
   const [state, setState] = useState(null)
   const [loading, setLoading] = useState(true),
@@ -385,27 +409,90 @@ function App() {
   const [toast, notify] = useState(null)
   const [page, setPage] = useState(hashPage),
     [payload, pass] = useState(null)
-  const latest = useRef(0)
-  const loc = locale(lang, hosted)
+  const latest = useRef(0),
+    productsRef = useRef(null),
+    inFlight = useRef(0),
+    taskRevision = useRef(null)
+  const loc = locale(lang, hosted, state?.user.local)
+  const noonSession = useNoonSession(
+    !!state?.user.local || (isExtension && !hosted && (!!offline || personal)),
+  )
   const { t } = loc
   function clear() {
     setState(null)
+    productsRef.current = null
+    taskRevision.current = null
     setOffline('')
     pass(null)
     latest.current++
   }
   const reload = useCallback(async () => {
     const seq = ++latest.current
-    const data = await api('state')
-    if (seq === latest.current) {
-      setState(data)
-      setOffline('')
-      choose(data.user.prefs.lang)
-      language(data.user.prefs.lang)
-      if (isExtension) chrome.runtime.sendMessage('badge').catch(() => {})
+    const current = hashPage(),
+      picker = needsProducts(current),
+      logs = current === 'logs'
+    const cached = productsRef.current
+    inFlight.current++
+    try {
+      const data = await api('state', {
+        mode: 'workbench',
+        popup,
+        picker,
+        logs,
+        view: taskView(current),
+        revision: cached?.revision,
+      })
+      if (seq === latest.current) {
+        if (!data.catalog) throw Object.assign(Error('offline'), { code: 'offline' })
+        if (cached?.owner === data.user.id && cached.revision === data.catalog.revision)
+          data.products = cached.items
+        else productsRef.current = null
+        if (picker)
+          productsRef.current = {
+            owner: data.user.id,
+            revision: data.catalog.revision,
+            items: data.products,
+          }
+        data.pickerReady = picker
+        data.taskView = taskView(current)
+        data.hasLogs = logs
+        taskRevision.current = null
+        setState(data)
+        setOffline('')
+        choose(data.user.prefs.lang)
+        language(data.user.prefs.lang)
+        if (isExtension) {
+          const ai = data.aiBadge,
+            market = data.insightBadge
+          chrome.runtime
+            .sendMessage({
+              type: 'marsa-badge',
+              snapshot: {
+                count: data.catalog.unread + (ai.count || 0) + (market.count || 0),
+                lang: data.user.prefs.lang,
+                ai: ai.count ? ai : undefined,
+                market: market.count ? market : undefined,
+              },
+            })
+            .catch(() => {})
+        }
+      }
+      return data
+    } finally {
+      inFlight.current--
     }
-    return data
   }, [])
+  useEffect(() => {
+    if (
+      state &&
+      ((needsProducts(page) && !state.pickerReady) ||
+        (page === 'logs' && !state.hasLogs) ||
+        (taskView(page) && taskView(page) !== state.taskView))
+    )
+      reload().catch((e) => {
+        if (e.code !== 'unauthorized') setOffline(e.code || 'offline')
+      })
+  }, [page, state?.user.id, state?.pickerReady, state?.hasLogs, state?.taskView])
   useEffect(() => {
     if (popup) document.documentElement.classList.add('in-popup')
     const update = () => {
@@ -418,14 +505,16 @@ function App() {
       notify({ msg: t('unauthorized'), error: true })
     }
     const sync = (changes, area) => {
-      if (area === 'session' && changes[tokenKey]?.oldValue) location.reload()
+      if (area === 'session' && (changes[tokenKey]?.oldValue || changes[localKey]?.oldValue))
+        location.reload()
     }
     window.addEventListener('popstate', update)
     window.addEventListener('expired', expired)
     if (isExtension) chrome.storage.onChanged.addListener(sync)
     ;(async () => {
-      choose((await language()) || 'zh')
-      if (await token()) await reload()
+      const chosen = (await language()) || 'zh'
+      choose(chosen)
+      if (await enterWorkspace(chosen)) await reload()
     })()
       .catch((e) => {
         if (e.code !== 'unauthorized') setOffline(e.code || 'offline')
@@ -448,17 +537,68 @@ function App() {
     state?.shipments.some((s) => s.status === 'syncing')
   useEffect(() => {
     if (!state) return
-    const refresh = () => {
-      if (document.visibilityState === 'visible')
-        reload().catch((e) => {
-          if (e.code !== 'unauthorized') setOffline(e.code)
-        })
+    let timer,
+      closed = false,
+      polling = false,
+      delay = 1200,
+      failures = 0,
+      full = Date.now()
+    const interval = page === 'team' ? 12000 : 45000
+    function schedule() {
+      clearTimeout(timer)
+      if (closed || document.hidden) return
+      const wait = failures ? Math.min(60000, 3000 * 2 ** failures) : working ? delay : interval
+      timer = setTimeout(() => refresh(false), wait + Math.random() * wait * 0.08)
     }
-    const timer = setInterval(refresh, working ? 900 : page === 'team' ? 12000 : 45000)
-    document.addEventListener('visibilitychange', refresh)
+    async function refresh(force) {
+      if (closed || polling || document.hidden) return
+      if (inFlight.current) {
+        schedule()
+        return
+      }
+      polling = true
+      try {
+        if (working && !force && Date.now() - full < interval) {
+          const seq = latest.current
+          const result = await api('activity', { revision: taskRevision.current, view: taskView(page) })
+          if (closed || seq !== latest.current) return
+          taskRevision.current = result.revision
+          delay = result.unchanged ? Math.min(8000, delay * 1.6) : 1200
+          if (!result.unchanged) {
+            const running =
+              result.jobs.some((j) => ['working', 'queued'].includes(j.status)) ||
+              result.shipments.some((x) => x.status === 'syncing')
+            if (!running) {
+              await reload()
+              full = Date.now()
+            } else setState((v) => v && { ...v, jobs: result.jobs, shipments: result.shipments })
+          }
+        } else {
+          await reload()
+          full = Date.now()
+        }
+        failures = 0
+      } catch (e) {
+        failures++
+        if (!closed && e.code !== 'unauthorized') {
+          if (e.code === 'changedKey') setOffline(e.code)
+          else if (failures === 1) notify({ msg: t(e.code || 'offline'), error: true })
+        }
+      } finally {
+        polling = false
+        schedule()
+      }
+    }
+    const visible = () => {
+      if (document.hidden) clearTimeout(timer)
+      else refresh(true)
+    }
+    schedule()
+    document.addEventListener('visibilitychange', visible)
     return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
+      closed = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visible)
     }
   }, [working, state?.user.id, page])
   useEffect(() => {
@@ -501,11 +641,13 @@ function App() {
     clear()
   }
   return (
-    <Context.Provider value={{ state, run, lang, setLang, go, mutate, reload, ...loc }}>
+    <Context.Provider value={{ state, run, lang, setLang, go, mutate, reload, noonSession, ...loc }}>
       {loading ? (
         <div className="splash">
           <LoaderCircle className="spin" />
         </div>
+      ) : offline && isExtension && !hosted && ['offline', 'timeout', 'forbidden'].includes(offline) ? (
+        <Popup standalone reason={offline} />
       ) : offline ? (
         <div className="splash stack">
           <Notice error>{t(offline)}</Notice>
@@ -524,12 +666,31 @@ function App() {
           <Button icon={RefreshCw} onClick={() => location.reload()}>
             {t('retry')}
           </Button>
-          <Button variant="link" onClick={logout}>
-            {t('logout')}
-          </Button>
+          {(hosted || (state && !state.user.local)) && (
+            <Button variant="link" onClick={logout}>
+              {t('logout')}
+            </Button>
+          )}
         </div>
       ) : !state ? (
-        <Login reload={reload} />
+        typeof __MARSA_PERSONAL__ !== 'undefined' && __MARSA_PERSONAL__ ? (
+          isExtension ? (
+            <Popup standalone reason="offline" />
+          ) : (
+            <div className="splash stack">
+              <Notice error>
+                {lang === 'ar'
+                  ? 'شغّل خدمة مساحة العمل المحلية من مجلد الإضافة نفسه.'
+                  : '请启动与本机插件同一目录的泊岸服务。此版本无需账号。'}
+              </Notice>
+              <Button icon={RefreshCw} onClick={() => location.reload()}>
+                {t('retry')}
+              </Button>
+            </div>
+          )
+        ) : (
+          <Login reload={reload} />
+        )
       ) : popup ? (
         <Popup />
       ) : (

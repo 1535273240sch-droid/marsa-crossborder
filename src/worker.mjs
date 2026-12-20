@@ -1,9 +1,11 @@
 import { api, token } from './client.mjs'
-async function badge() {
+import { watchStores } from './noon-browser-worker.mjs'
+watchStores()
+async function badge(snapshot) {
   let text = ''
   try {
     if (await token()) {
-      const { count, ai, market, lang } = await api('badge')
+      const { count, ai, market, lang } = snapshot || (await api('badge'))
       if (count) text = count > 99 ? '99+' : String(count)
       if (
         market?.latest &&
@@ -56,6 +58,7 @@ chrome.alarms.onAlarm.addListener((a) => {
 })
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg === 'badge') badge()
+  if (msg?.type === 'marsa-badge') badge(msg.snapshot)
 })
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.marsa) badge()

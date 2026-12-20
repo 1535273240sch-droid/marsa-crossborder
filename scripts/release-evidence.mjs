@@ -36,7 +36,7 @@ assert.match(qa['qa/browser-tests.txt'].toString(), /PASS V2 MV3/)
 for (const dir of ['qa/run/', 'qa/products/']) {
   for (const f of fs.readdirSync(dir)) {
     if (!/^[\w-]+\.(png|jpg)$/.test(f) && f !== 'layout.json') continue
-    if (f.startsWith('insights-real-')) continue
+    if (/^(insights-real-|selection-340-|public-market-(AE|SA))/.test(f)) continue
     if (['failure.png', 'catalog-ar.png', 'popup-ar.png'].includes(f)) continue
     qa[dir + f] = fs.readFileSync(dir + f)
   }
@@ -49,7 +49,7 @@ const git = execFileSync('git', ['ls-files', '-z']).toString().split('\0').filte
 const root = 'Marsa-Source-' + version + '/'
 assert.equal(Object.keys(src).length, git.length)
 for (const file of git) assert.deepEqual(Buffer.from(src[root + file]), fs.readFileSync(file), file)
-const sums = ['Windows-x64', 'Extension', 'Source', 'QA'].map((kind) => {
+const sums = ['Windows-x64', 'Extension', 'Source', 'QA', 'Cloud'].map((kind) => {
   const zip = 'Marsa-' + kind + '-' + version + '.zip'
   const bytes = fs.readFileSync('release/' + zip)
   return createHash('sha256').update(bytes).digest('hex') + '  ' + zip

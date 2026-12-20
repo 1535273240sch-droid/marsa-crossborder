@@ -71,6 +71,7 @@ try {
   })
   const manifest = JSON.parse(fs.readFileSync(path.join(dest, 'manifest.json'), 'utf8'))
   assert.deepEqual(manifest.host_permissions, ['https://127.0.0.1/*'])
+  assert.equal(manifest.content_scripts, undefined)
   assert.ok(manifest.content_security_policy.extension_pages.includes(origin))
   for (const file of ['app.js', 'worker.js', 'manifest.json']) {
     const code = fs.readFileSync(path.join(dest, file), 'utf8')

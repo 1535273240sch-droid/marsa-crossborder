@@ -1,0 +1,93 @@
+.nc {
+  margin-block-end: 18px;
+  overflow-wrap: anywhere;
+}
+.nc .nc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 12px;
+}
+.nc .nc-grid > div {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  background: #f6f9f8;
+  padding: 15px 17px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 15px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.nc h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0;
+  color: var(--accent);
+}
+.nc small,
+.nc summary {
+  color: var(--muted);
+  font-size: 12px;
+}
+.nc summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.nc details[open] > summary {
+  margin-block-end: 10px;
+}
+.nc .nc-error {
+  color: #99452b;
+}
+.nc-help p {
+  margin-block: 2px 9px;
+}
+.nc .nc-ledger {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 15px;
+  display: grid;
+  gap: 12px;
+}
+.nc .nc-form {
+  align-items: flex-end;
+  gap: 12px;
+}
+.nc .nc-form > label {
+  min-width: 140px;
+  max-width: 100%;
+  flex: 1;
+}
+.nc code {
+  user-select: all;
+}
+
+.nc-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px;
+}
+.nc-steps div {
+  padding: 13px 14px;
+  background: #f4f6f7;
+  border-radius: 12px;
+  color: #53676b;
+  display: grid;
+  gap: 5px;
+}
+.nc-steps .active {
+  background: #fff7e8;
+  color: #784918;
+}
+.nc-steps .done {
+  background: #e7f6f0;
+  color: #155747;
+}
+.nc-steps small {
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+}

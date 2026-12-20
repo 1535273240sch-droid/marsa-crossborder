@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { api } from '../client.mjs'
 import {
   Bookmark,
   Check,
@@ -259,32 +260,79 @@ export default function Catalog({ page }) {
   const [sort, setSort] = useState(page === 'library' ? 'sortNew' : 'sortScore')
   const [filter, setFilter] = useState(page === 'supply' ? 'yes' : 'all')
   const [busy, setBusy] = useState(false)
-  const {
-    products,
-    user: { prefs },
-    cfg,
-  } = state
+  const { cfg, catalog } = state
   const supply = page === 'supply',
     library = page === 'library',
     hot = page === 'hot'
-  const base = products.filter((p) => (hot ? eligible(p, prefs) : supply ? p.source === '1688' : true))
-  const f = (p) =>
-    filter === 'all' ||
-    (supply ? classify(p, prefs.rule) === filter : filter === 'saved' ? p.saved : p.unread)
-  const matches = (p) =>
-    [p.name, p.arabic, p.source, p.sourceId, p.spec]
-      .join(' ')
-      .toLowerCase()
-      .includes(query.trim().toLowerCase())
-  const selected = base.filter((p) => f(p) && matches(p) && (category === 'all' || p.category === category))
-  selected.sort((a, b) =>
-    sort === 'sortScore'
-      ? (b.score ?? -1) - (a.score ?? -1)
-      : sort === 'sortPrice'
-        ? a.currency.localeCompare(b.currency) || (a.price ?? Infinity) - (b.price ?? Infinity)
-        : Date.parse(b.created) - Date.parse(a.created),
+  const [offset, jump] = useState(0)
+  const [result, setResult] = useState(null),
+    [error, setError] = useState('')
+  const [term, search] = useState('')
+  const [attempt, retry] = useState(0)
+  const queryKey = JSON.stringify({ view: page, filter, category, sort, query: term, offset })
+  const [detail, remember] = useState(null)
+  useEffect(() => {
+    if (query.slice(0, 300) === term) return
+    const timer = setTimeout(() => {
+      jump(0)
+      search(query.slice(0, 300))
+    }, 180)
+    return () => clearTimeout(timer)
+  }, [query, term])
+  useEffect(() => {
+    let active = true
+    setError('')
+    api('catalogPage', JSON.parse(queryKey))
+      .then((value) => {
+        if (!active) return
+        setResult({ ...value, key: queryKey, version: catalog.revision })
+      })
+      .catch((e) => {
+        if (active) setError(e.code || 'offline')
+      })
+    return () => {
+      active = false
+    }
+  }, [queryKey, catalog.revision, attempt])
+  const ready = result?.key === queryKey
+  const selected = ready ? result.items : []
+  const base = ready ? result.base : 0
+  const total = ready ? result.total : 0
+  const current = ready ? result.offset : 0
+  const onPage = selected.find((p) => p.id === modal)
+  const curr = onPage || (detail?.id === modal ? detail : null)
+  useEffect(() => {
+    if (!modal || modal !== detail?.id || !ready || onPage || result?.version !== catalog.revision) return
+    let active = true
+    api('detail', { kind: 'product', id: modal })
+      .then((row) => {
+        if (active) remember(row)
+      })
+      .catch(() => {
+        if (active) setModal(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [modal, ready, !!onPage, result?.version, catalog.revision])
+  const m = (zh, ar) => (lang === 'ar' ? ar : zh)
+  const move = (pos) => {
+    jump(pos)
+    window.scrollTo(0, 0)
+  }
+  const pager = total > 24 && (
+    <nav className="row wrap catalog-pager" aria-label={m('商品分页', 'صفحات المنتجات')}>
+      <Button disabled={!current} onClick={() => move(Math.max(0, current - 24))}>
+        {m('上一页', 'السابق')}
+      </Button>
+      <span dir="auto">
+        {num(current + 1)}–{num(current + selected.length)} / {num(total)}
+      </span>
+      <Button disabled={current + 24 >= total} onClick={() => move(current + 24)}>
+        {m('下一页', 'التالي')}
+      </Button>
+    </nav>
   )
-  const curr = products.find((p) => p.id === modal)
   const close = () => setModal(null)
   const load = () =>
     run(async () => {
@@ -297,6 +345,7 @@ export default function Catalog({ page }) {
     }, t('success'))
   const status = state.connections.find((c) => c.name === page)
   function inspect(p) {
+    remember(p)
     setModal(p.id)
     if (p.unread) run(() => mutate('mark', { id: p.id, read: true }))
   }
@@ -305,7 +354,7 @@ export default function Catalog({ page }) {
     : supply
       ? [['yes', t('whiteLabel')], 'pending', ['no', t('notWhite')], 'all']
       : [['all', t('allProducts')], 'saved']
-  const showSample = base.some((p) => p.sample)
+  const showSample = ready && result.samples
   return (
     <Page
       title={t(page)}
@@ -316,7 +365,13 @@ export default function Catalog({ page }) {
               {t('refresh')}
             </Button>
           )}
-          {!hot && <Export kind="product" ids={selected.map((p) => p.id)} />}
+          {!hot && (
+            <Export
+              kind="product"
+              catalog={JSON.parse(queryKey)}
+              count={term === query.slice(0, 300) && !error ? total : 0}
+            />
+          )}
           <Button icon={Upload} variant={library ? 'primary' : ''} onClick={() => setModal('import')}>
             {t('import')}
           </Button>
@@ -338,20 +393,37 @@ export default function Catalog({ page }) {
       )}
       <div className="catalog-tools">
         <div className="row wrap spread">
-          <Tabs items={filters} value={filter} onChange={setFilter} />
+          <Tabs
+            items={filters}
+            value={filter}
+            onChange={(v) => {
+              jump(0)
+              setFilter(v)
+            }}
+          />
           <div className="row wrap">
             <Filter value={query} set={setQuery} placeholder={t('productSearch')} />
             <Select
               aria-label={t('sortNew')}
               value={sort}
               items={['sortScore', 'sortNew', 'sortPrice']}
-              onChange={setSort}
+              onChange={(v) => {
+                jump(0)
+                setSort(v)
+              }}
             />
           </div>
         </div>
         <div className="row wrap categories">
           {['all', ...categories].map((k) => (
-            <button key={k} className={category === k ? 'active' : ''} onClick={() => setCategory(k)}>
+            <button
+              key={k}
+              className={category === k ? 'active' : ''}
+              onClick={() => {
+                jump(0)
+                setCategory(k)
+              }}
+            >
               {t(k)}
             </button>
           ))}
@@ -359,7 +431,7 @@ export default function Catalog({ page }) {
       </div>
       <div className="row spread wrap counts">
         <div className="row wrap">
-          <b>{t('count', { n: num(selected.length) })}</b>
+          <b>{t('count', { n: num(total) })}</b>
           {showSample && <small>{t('sampleNote')}</small>}
           {status?.success && (
             <small>
@@ -367,14 +439,23 @@ export default function Catalog({ page }) {
             </small>
           )}
         </div>
-        {hot && base.some((p) => p.unread) && (
+        {pager}
+        {hot && catalog.unread > 0 && (
           <Button variant="link" icon={Check} onClick={() => run(() => mutate('readAll'))}>
             {t('readAll')}
           </Button>
         )}
       </div>
-      {selected.length ? (
-        <div className="cards">
+      {error ? (
+        <Notice error>
+          {t(error)} <Button onClick={() => retry((v) => v + 1)}>{t('retry')}</Button>
+        </Notice>
+      ) : !ready ? (
+        <div role="status" className="panel">
+          {m('正在读取商品…', 'جارٍ تحميل المنتجات…')}
+        </div>
+      ) : selected.length ? (
+        <div className="cards catalog-grid" data-total={total} data-offset={current}>
           {selected.map((p) => (
             <article className="item" key={p.id}>
               <div className="photo-wrap">
@@ -439,11 +520,11 @@ export default function Catalog({ page }) {
       ) : (
         <div className="panel">
           <Empty
-            icon={base.length ? ListFilter : Inbox}
+            icon={base ? ListFilter : Inbox}
             title={t(base.length ? 'noMatches' : 'noProducts')}
-            text={!base.length ? t(supply ? 'startSupply' : hot ? 'startHot' : 'startCatalog') : null}
+            text={!base ? t(supply ? 'startSupply' : hot ? 'startHot' : 'startCatalog') : null}
           >
-            {!base.length && !products.some((p) => p.sample) && (
+            {!base && !catalog.samples && (
               <Button
                 variant="primary"
                 icon={PackagePlus}
@@ -452,9 +533,10 @@ export default function Catalog({ page }) {
                 {t('loadExamples')}
               </Button>
             )}
-            {base.length > 0 && (
+            {base > 0 && (
               <Button
                 onClick={() => {
+                  jump(0)
                   setFilter('all')
                   setQuery('')
                   setCategory('all')

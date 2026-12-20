@@ -131,7 +131,7 @@ export function Logs() {
 export function Settings() {
   const { state, t, num, date, mutate, run } = useApp()
   const { cfg, user, products, shipments } = state
-  const sample = products.some((p) => p.sample) || shipments.some((r) => r.sample)
+  const sample = state.catalog.samples > 0 || shipments.some((r) => r.sample)
   const [open, set] = useState(false)
   const load = () =>
     run(
@@ -150,8 +150,18 @@ export function Settings() {
               <UserRound />
               {t('account')}
             </h2>
-            <Pair label={t('email')}>{user.email}</Pair>
-            <Pair label={t('role')}>{t(user.role)}</Pair>
+            {user.local ? (
+              <p>
+                {user.prefs.lang === 'ar'
+                  ? 'مساحة محلية مشتركة على هذا الجهاز. لا حاجة لحساب.'
+                  : '本机工作区 · 插件和工作台共用此电脑的数据，无需账号。'}
+              </p>
+            ) : (
+              <>
+                <Pair label={t('email')}>{user.email}</Pair>
+                <Pair label={t('role')}>{t(user.role)}</Pair>
+              </>
+            )}
             <Pair label={t('created')}>{date(user.created)}</Pair>
           </section>
           <section className="panel stack">

@@ -98,6 +98,9 @@ export function advisorService(s, cfg, catalog, finance, ai = modelHub(s, cfg)) 
       op: 'read',
       shop: scope.shop.id,
       scope: scope.shop.noon.rev,
+      official:
+        !scope.demo &&
+        !!cfg.noonAccounts?.some((b) => b.oauth && b.owner === owner && b.shop === scope.shop.id),
       demo: scope.demo,
     })
     const [from, to] = rangeOf(scope.country, question)

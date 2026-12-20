@@ -12,6 +12,7 @@ test('F4 · real photos, source size, white corners, two scenes, Arabic, ordered
   s.run('INSERT INTO users VALUES(?,?,?,?,?,?)', owner, 'files@qa.test', 'hash', 'hash', '{}', now())
   t.after(() => s.db.close())
   const jobs = createJobs(s)
+  t.after(()=>jobs.shutdown())
   const outputDir = path.resolve('qa/products')
   fs.mkdirSync(outputDir, { recursive: true })
   async function wait(id) {

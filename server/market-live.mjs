@@ -8,7 +8,9 @@ const owners = z.array(z.uuid()).min(1).max(100)
 const account = z.string().regex(/^\d{10}$/)
 const configSchema = z
   .object({
+    publicSources: z.boolean().optional(),
     googleTrends: z.boolean().default(true),
+    socialFeed: z.object({ url: z.url(), tokenEnv: env, owners }).strict().optional(),
     keywordFeed: z.object({ url: z.url(), tokenEnv: env, owners }).strict().optional(),
     googleAds: z
       .object({
@@ -45,6 +47,13 @@ export function marketConfig(input = {}, hosted, isolated = false) {
       throw Error('Invalid keyword feed endpoint')
     feed.token = secret(feed.tokenEnv)
   }
+  const social = cfg.socialFeed
+  if (social) {
+    const dest = new URL(social.url)
+    if (dest.protocol !== 'https:' || dest.username || dest.password || dest.hash || dest.search)
+      throw Error('Invalid discussion feed endpoint')
+    Object.defineProperty(social, 'token', { value: secret(social.tokenEnv) })
+  }
   const ads = cfg.googleAds
   if (ads) {
     ads.developerToken = secret(ads.developerTokenEnv)
@@ -60,6 +69,7 @@ export function permissions(cfg, owner) {
   const m = cfg.sandbox ? {} : cfg.market || {}
   const can = m.googleAds?.owners.includes(owner) === true
   return {
+    ...(m.socialFeed?.owners.includes(owner) ? { social: true } : {}),
     google: m.googleTrends === true,
     feed: m.keywordFeed?.owners.includes(owner) === true,
     suggest: can && !!m.googleAds.refreshToken,
@@ -167,9 +177,34 @@ export async function keywordIdeas(g, country, seed, fetchImpl) {
 export async function pullSource(cfg, owner, country, op, seed) {
   strict(['SA', 'AE'].includes(country), 'insightCountry')
   const permit = permissions(cfg, owner)
+  if (op === 'socialFeed') {
+    strict(permit.social, 'notConfigured')
+    const data = await request(
+      { timeout: cfg.timeout, socialFeed: cfg.market.socialFeed },
+      'socialFeed',
+      owner,
+      { country, from: seed.from, to: seed.to, limit: 2000, format: 'discussion-v1' },
+    )
+    strict(
+      data?.country === country && data.format === 'discussion-v1' && Array.isArray(data.matrix),
+      'badResponse',
+    )
+    return data.matrix
+  }
   if (op === 'collect') {
     strict(permit.google, 'notConfigured')
-    return { ...(await fetchTrends(country)), source: 'google_rss' }
+    const feed = await fetchTrends(country)
+    const now = Date.now()
+    const offset = (country === 'SA' ? 3 : 4) * 3600000
+    const year = new Date(now + offset).getUTCFullYear()
+    const rows = feed.rows.filter((r) => {
+      const ms = Date.parse(r.observedAt)
+      return (
+        year >= 2026 && ms <= now && ms >= now - 86400000 && new Date(ms + offset).getUTCFullYear() === year
+      )
+    })
+    strict(rows.length > 0, 'insightDate')
+    return { ...feed, rows, source: 'google_rss' }
   }
   if (op === 'suggest') {
     strict(permit.suggest, 'notConfigured')

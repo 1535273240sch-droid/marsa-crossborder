@@ -145,7 +145,7 @@ function safeAction(op, q) {
 }
 export function fulfillmentService(s, config, noon) {
   const accounts = config.noonAccounts || []
-  const clients = new Map(),
+  const clients = new WeakMap(),
     locks = new Set()
   function client(b) {
     if (!clients.has(b)) clients.set(b, apiClient(b, config.timeout, config.noonFetch))
@@ -168,11 +168,12 @@ export function fulfillmentService(s, config, noon) {
     }
     const api = official ? client(b) : null
     const system = official ? b.system : demo ? 'demo' : 'DirectShip'
-    const ref = [shop.id, p.rev, q.channel, system].join('|')
+    const ref = [shop.id, p.rev, q.channel, system, ...(official && b.oauth ? ['oauth'] : [])].join('|')
     const writable = () =>
       strict(s.first('SELECT role FROM membership WHERE user_id=?', owner)?.role !== 'viewer', 'forbidden')
     const check = () => {
       writable()
+      if (official) b.checkAccess?.()
       strict(s.get(owner, 'shop', shop.id).noon?.rev === q.scope, 'nScope')
     }
     const read = () =>
@@ -181,12 +182,13 @@ export function fulfillmentService(s, config, noon) {
         shop: shop.id,
         scope: q.scope,
         channel: q.channel,
+        ...(official && b.oauth ? { oauth: true } : {}),
         system,
       }
     const d = read()
     const resolved = () => ({
       ...d,
-      connected: !!b && !config.sandbox,
+      connected: !!b && !config.sandbox && scopeKeys.every((k) => p[k] === b[k]),
       writes: demo ? writes.filter((x) => x !== 'sandboxOrder') : official ? b.writes : [],
       interval: official ? b.intervalMinutes : null,
       hook: official && !!b.destination,
@@ -204,6 +206,11 @@ export function fulfillmentService(s, config, noon) {
         .slice(0, 100),
     })
     if (op === 'read') return resolved()
+    if (official && b.oauth)
+      strict(
+        ['verify', 'orders', 'stocks', 'order', 'threshold', 'automatic', 'lookup', 'offers'].includes(op),
+        'forbidden',
+      )
     check()
     strict(!locks.has(ref), 'fBusy')
     strict(background || q.rev === d.rev, 'conflict')
@@ -223,6 +230,7 @@ export function fulfillmentService(s, config, noon) {
       const sys = String(wh[0].fulfillment_system_code || '')
       strict(
         sys &&
+          (!b.oauth || sys.replace(/[_ -]/g, '').toLowerCase() === b.system.toLowerCase()) &&
           (!/fbpi/i.test(sys) || b.system === 'FBPI') &&
           (!/direct.?ship/i.test(sys) || b.system === 'DirectShip') &&
           !/^fbn$/i.test(sys),
@@ -385,11 +393,11 @@ export function fulfillmentService(s, config, noon) {
         strict(demo, 'forbidden')
         seed(d)
       } else if (op === 'import') {
-        strict(system === 'DirectShip', 'fManual')
+        strict(q.channel === 'file', 'fManual')
         importDirect(d, p, q.rows)
         result = { ok: q.rows.length }
       } else if (op === 'record') {
-        strict(system === 'DirectShip', 'fManual')
+        strict(q.channel === 'file', 'fManual')
         savePack(d, safeAction('ship', q), 'file')
       } else if (op === 'manifest') {
         addManifest(d, q)
@@ -613,7 +621,12 @@ export function fulfillmentService(s, config, noon) {
             ev.attempts++
             s.save(b.owner, 'noonEvent', ev)
           }
-          const read = () => s.byRef(b.owner, kind, [b.shop, q.scope, 'official', b.system].join('|'))
+          const read = () =>
+            s.byRef(
+              b.owner,
+              kind,
+              [b.shop, q.scope, 'official', b.system, ...(b.oauth ? ['oauth'] : [])].join('|'),
+            )
           const d = read()
           if (!d?.automatic || Date.parse(d.nextSync) > Date.now()) continue
           const tasks = []

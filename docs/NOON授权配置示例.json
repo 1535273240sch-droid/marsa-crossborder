@@ -1,0 +1,31 @@
+{
+  "noonOAuth": {
+    "origin": "https://noon-connect.example.invalid",
+    "clientId": "REPLACE_WITH_APPROVED_CLIENT_ID",
+    "secretEnv": "MARSA_NOON_OAUTH_SECRET",
+    "integratorFileEnv": "MARSA_NOON_INTEGRATOR_FILE",
+    "vaultEnv": "MARSA_NOON_VAULT_KEY",
+    "stores": [
+      {
+        "owner": "00000000-0000-4000-a000-000000000000",
+        "project": "PRJ-SAMPLE",
+        "partner": "00001",
+        "store": "MERCHANT-SAMPLE",
+        "country": "SA",
+        "warehouse": "WH-SAMPLE",
+        "model": "noon",
+        "system": "FBPI",
+        "name": "示例店铺",
+        "intervalMinutes": 15,
+        "financeReports": [
+          {
+            "code": "REPLACE_WITH_CONFIRMED_CATEGORY",
+            "kind": "detail",
+            "params": { "replace_from": "$from", "replace_to": "$to" },
+            "hosts": ["download.example.invalid"]
+          }
+        ]
+      }
+    ]
+  }
+}

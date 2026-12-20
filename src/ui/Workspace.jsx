@@ -1,3 +1,5 @@
+import NoonConnect from './NoonConnect.jsx'
+import NoonSession from './NoonSession.jsx'
 import { useState } from 'react'
 import {
   Users,
@@ -574,7 +576,7 @@ function SubmitListing({ row, close }) {
   )
 }
 export function Stores() {
-  const { state, t, money, run, date } = useApp(),
+  const { state, t, money, run, date, lang, go, noonSession } = useApp(),
     { shops, listings, plan } = state
   const [modal, open] = useState(null),
     [shop, pick] = useState('')
@@ -584,7 +586,13 @@ export function Stores() {
   return (
     <Page
       title={t('stores')}
-      subtitle={t('shopHint')}
+      subtitle={
+        state.user.local
+          ? lang === 'ar'
+            ? 'افتح متجرك على نون لتظهر معلوماته هنا تلقائيًا.'
+            : '在 NOON 官网打开店铺，店铺信息就会自动显示在这里。'
+          : t('shopHint')
+      }
       actions={
         <>
           <Button icon={Store} onClick={() => open('shop')}>
@@ -596,13 +604,33 @@ export function Stores() {
         </>
       }
     >
+      {state.user.local && <NoonSession onPrepare={() => go('noon')} />}
+      {state.user.local && !shops.some((s) => s.noonLinked) ? (
+        <details className="noon-advanced">
+          <summary>
+            {lang === 'ar'
+              ? 'اختياري · مزامنة API في الخلفية'
+              : '可选 · 通过官方接口持续同步订单、库存和财务'}
+          </summary>
+          <NoonConnect />
+        </details>
+      ) : (
+        <NoonConnect />
+      )}
       <section className="panel stack">
         <div className="row wrap spread">
           <h2>
             <Store size={18} />
-            {t('myShops')} · {shops.length}/{plan.shops}
+            {state.user.local
+              ? lang === 'ar'
+                ? 'المتاجر المحفوظة محليًا'
+                : '已保存的本机店铺'
+              : t('myShops')}{' '}
+            · {shops.length}/{plan.shops}
           </h2>
-          <Tag tone={state.cfg.erp ? 'ok' : 'amber'}>{t(state.cfg.erp ? 'gatewayOn' : 'gatewayOff')}</Tag>
+          {state.user.local && !!shops.length && noonSession.current?.view === 'store' && (
+            <Button onClick={() => go('noon')}>{t('noon')}</Button>
+          )}
         </div>
         {shops.length ? (
           <div className="v2-shops">
@@ -618,7 +646,7 @@ export function Stores() {
                     {s.platform} · {s.code} · {s.currency}
                   </small>
                 </button>
-                {!listings.some((r) => r.shop === s.id) && (
+                {!s.noonLinked && !listings.some((r) => r.shop === s.id) && (
                   <Button
                     variant="link"
                     disabled={busy}
@@ -634,7 +662,13 @@ export function Stores() {
             ))}
           </div>
         ) : (
-          <p>{t('shopStart')}</p>
+          <p>
+            {state.user.local
+              ? lang === 'ar'
+                ? 'لا يتطلب عرض المتجر حفظه.'
+                : '查看当前店铺无需建档。准备刊登时再保存到本机。'
+              : t('shopStart')}
+          </p>
         )}
         {warning}
       </section>
@@ -643,6 +677,7 @@ export function Stores() {
           <h2>
             <NotebookPen size={18} />
             {t('listings')}
+            <Tag tone={state.cfg.erp ? 'ok' : 'amber'}>{t(state.cfg.erp ? 'gatewayOn' : 'gatewayOff')}</Tag>
           </h2>
           <div className="row wrap">
             <Select
@@ -681,7 +716,7 @@ export function Stores() {
               </p>
             </div>
             <div>
-              <Tag tone={r.error ? 'err' : r.receipt ? 'ok' : ''}>{t(r.status)}</Tag>
+              <Tag tone={r.error ? 'err' : r.local ? 'amber' : r.receipt ? 'ok' : ''}>{t(r.status)}</Tag>
               {r.receipt && <p dir="ltr">{r.receipt}</p>}
               {r.error && <p>{t(r.error)}</p>}
               <small>{date(r.updated)}</small>

@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "泊岸 MARSA · 本机免登录版",
+  "description": "打开 NOON 店铺首页后，自动只读同步商品、订单、FBN 库存、交接、客户退货和结算单的可见列表至本机。支持暂停，无需插件账号。",
+  "version": "3.4.1",
+  "optional_permissions": [
+    "notifications"
+  ],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://welcome.noon.partners/*",
+        "https://noon-store.noon.partners/*"
+      ],
+      "js": [
+        "noon-watch.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://noon-catalog.noon.partners/en/catalog*",
+        "https://noon-catalog.noon.partners/ar/catalog*",
+        "https://directship.noon.partners/en/orders*",
+        "https://directship.noon.partners/ar/orders*",
+        "https://fbn.noon.partners/en-ae/inventory*",
+        "https://fbn.noon.partners/ar-ae/inventory*",
+        "https://fbn.noon.partners/en-sa/inventory*",
+        "https://fbn.noon.partners/ar-sa/inventory*",
+        "https://directship.noon.partners/en/handovers*",
+        "https://directship.noon.partners/ar/handovers*",
+        "https://directship.noon.partners/en/warehouse*",
+        "https://directship.noon.partners/ar/warehouse*",
+        "https://mp-partners-fbp-returns.noon.partners/en-ae*",
+        "https://mp-partners-fbp-returns.noon.partners/ar-ae*",
+        "https://mp-partners-fbp-returns.noon.partners/en-sa*",
+        "https://mp-partners-fbp-returns.noon.partners/ar-sa*",
+        "https://noon-payments.noon.partners/en/statements*",
+        "https://noon-payments.noon.partners/ar/statements*"
+      ],
+      "js": [
+        "noon-module.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    }
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "泊岸 · MARSA"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:47821; img-src 'self' data: blob: https: http://127.0.0.1:47821/examples/; base-uri 'none'"
+  },
+  "version_name": "3.4.1 · 本机免登录候选版"
+}

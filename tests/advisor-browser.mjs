@@ -138,6 +138,9 @@ await harness(async ({ page: p, shot, errors, app, ctx }) => {
   )
   await label('数据类型').selectOption('real')
   await seen('今天想解决什么经营问题？')
+  await tab('meta')
+  await p.locator('[data-fb=disabled]').waitFor()
+  assert.equal(await area.getByRole('button', { name: '使用 Facebook 登录并授权' }).count(), 0)
   await tab('settings')
   await p.getByLabel('我确认有权使用这些数据，按来源与编号更新商品').check()
   const csv = delimited([

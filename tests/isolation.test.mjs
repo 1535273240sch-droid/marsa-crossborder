@@ -4,12 +4,18 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { start } from '../server/http.mjs'
+import { readConfig } from '../server/config.mjs'
 import { transport } from '../src/transport.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { starting } from '../src/domain.mjs'
 test('F3 · authenticated channel, independent accounts, exports and images', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-accounts-'))
-  const app = await start({ port: 0, dir, schedule: false })
+  const app = await start({
+    port: 0,
+    dir,
+    schedule: false,
+    config: readConfig('config.example.json', { isolated: true }),
+  })
   t.after(async () => {
     await app.stop()
     fs.rmSync(dir, { recursive: true, force: true })

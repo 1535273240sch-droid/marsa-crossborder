@@ -1,4 +1,8 @@
+import { noonConnect } from './noon-connect.mjs'
+import { cleanObservation, maxObservationAge, matchingShop, region } from '../src/noon-observation.mjs'
+import { catalogRead } from './catalog-read.mjs'
 import { z } from 'zod'
+import { metaService } from './meta.mjs'
 import { teamService } from './team.mjs'
 import { insightService } from './insights.mjs'
 import { modelHub } from './ai-model.mjs'
@@ -91,25 +95,30 @@ function matches(obj, query) {
   )
 }
 export function makeService(s, config) {
+  if (config.noonOAuth) config = { ...config, noonAccounts: [...(config.noonAccounts || [])] }
   const catalog = makeCatalog(s, config),
     shipping = makeShipping(s, config),
-    jobs = createJobs(s)
+    jobs = createJobs(s),
+    reads = catalogRead(s)
   const cfg = capabilities(config)
   const teams = teamService(s, catalog),
     selling = commerce(s, config, teams),
     noon = noonService(s, config),
     fulfillment = fulfillmentService(s, config, noon),
     finance = financeService(s, config),
+    access = noonConnect(s, config, teams, fulfillment, finance),
     ai = modelHub(s, config),
     advisor = advisorService(s, config, catalog, finance, ai),
     insights = insightService(s, config, catalog, ai),
+    meta = metaService(s, config),
     daily = dailyRates()
-  function log(owner, query = '') {
+  function log(owner, query = '', limit = 300) {
     return s.rows(
-      'SELECT * FROM audit WHERE owner=? AND (record LIKE ? OR action LIKE ?) ORDER BY seq DESC LIMIT 300',
+      'SELECT * FROM audit WHERE owner=? AND (record LIKE ? OR action LIKE ?) ORDER BY seq DESC LIMIT ?',
       owner,
       '%' + query + '%',
       '%' + query + '%',
+      limit,
     )
   }
   function list(owner, kind, query) {
@@ -118,11 +127,27 @@ export function makeService(s, config) {
   }
   function info(owner) {
     const user = s.user(owner)
-    return { ...user, role: user.email === config.admin ? 'admin' : 'user' }
+    return { ...user, role: !user.local && user.email === config.admin ? 'admin' : 'user' }
   }
-  async function call({ action, data = {}, token }) {
+  let activeNoon = null,
+    lastNoon = 0
+  function visibleNoon() {
+    if (activeNoon && (Date.now() - lastNoon >= maxObservationAge || Date.now() < lastNoon - 5000))
+      activeNoon = null
+    return activeNoon
+  }
+  async function call({ action, data = {}, token }, localRequest = false, fromExtension = false) {
     strict(typeof action === 'string' && data && typeof data === 'object')
+    const deviceMode = !!config.localExtension && !config.publicOrigin && !config.sandbox
+    const local = deviceMode && localRequest === true
+    if (action === 'localWorkspace') {
+      if (!deviceMode) return { local: false }
+      strict(local, 'forbidden')
+      return s.localWorkspace(data.lang, token)
+    }
     if (['register', 'login', 'recover'].includes(action)) {
+      // Device mode has no account lifecycle. Existing account records stay dormant.
+      strict(!deviceMode, 'forbidden')
       if (action === 'register' && config.publicOrigin)
         strict(typeof data.signup === 'string' && hash(data.signup) === hash(config.signup), 'badSignup')
       const auth = await s.auth(action, data)
@@ -130,10 +155,65 @@ export function makeService(s, config) {
       return { ...auth, user: info(s.authenticate(auth.token)) }
     }
     const owner = s.authenticate(token)
+    strict(deviceMode ? local && s.isLocal(owner) : !s.isLocal(owner), 'unauthorized')
     const { id, kind } = data
     if (id !== undefined) strict(typeof id === 'string')
     switch (action) {
+      case 'noonBrowser': {
+        strict(local && fromExtension === true, 'forbidden')
+        const value = cleanObservation(data.value)
+        strict(data.value === null || !!value)
+        strict(
+          Number.isSafeInteger(data.at) &&
+            data.at <= Date.now() + 5000 &&
+            Date.now() - data.at < maxObservationAge,
+        )
+        if (data.at < lastNoon && lastNoon <= Date.now() + 5000) return false
+        lastNoon = data.at
+        activeNoon = value ? { value, at: lastNoon } : null
+        return true
+      }
+      case 'noonVisible':
+        strict(local, 'forbidden')
+        return visibleNoon()
+      case 'noonPrepare': {
+        strict(local, 'forbidden')
+        const v = visibleNoon()?.value
+        strict(v?.view === 'store' && v.store === data.store && v.project === data.project, 'nScope')
+        const shops = s.list(owner, 'shop')
+        const match = matchingShop(shops, v)
+        if (match) return match
+        const { currency, country } = region(v.store)
+        strict(
+          !shops.some(
+            (x) =>
+              x.platform === 'Noon' &&
+              (x.code.toUpperCase() === v.store ||
+                (x.noon?.country === country && [v.store, v.store.split('-')[0]].includes(x.noon.store))),
+          ),
+          'nScope',
+        )
+        strict(shops.length < teams.plan(owner).shops, 'overPlan')
+        return s.transaction(() => {
+          const row = s.save(
+            owner,
+            'shop',
+            {
+              platform: 'Noon',
+              code: v.store,
+              currency,
+              name: 'NOON · ' + country + ' · ' + v.store,
+              browserProject: v.project,
+            },
+            'Noon|' + v.store.toLowerCase(),
+          )
+          s.audit(owner, row.id, 'shopAdded')
+          return row
+        })
+      }
       case 'logout':
+        access.endSession?.(owner, hash(token))
+        meta.endSession?.(owner, hash(token))
         s.run('DELETE FROM sessions WHERE token=?', hash(token))
         s.audit(owner, '', 'logout')
         return true
@@ -143,33 +223,61 @@ export function makeService(s, config) {
         return teams.change(owner, data)
       case 'insights':
         return insights.run(owner, data)
+      case 'meta':
+        return meta.run(owner, data, hash(token))
       case 'advisor':
         return advisor.run(owner, data)
       case 'finance':
         return finance.run(owner, data)
       case 'fulfillment':
         return fulfillment.run(owner, data)
+      case 'noonConnect':
+        return access.run(owner, data, hash(token))
       case 'noon':
         return noon(owner, data)
       case 'commerce':
         return selling(owner, data)
-      case 'state':
+      case 'catalogPage':
+        return reads.page(owner, data)
+      case 'activity':
+        return reads.activity(owner, data.revision, data.view)
+      case 'state': {
+        const user = info(owner)
+        const compact = data.mode === 'workbench'
+        const catalog = compact ? reads.summary(owner, user.prefs) : undefined
         return {
-          user: info(owner),
+          user,
+          ...(compact ? { catalog } : {}),
           team: teams.read(owner),
           plan: teams.plan(owner),
-          shops: s.list(owner, 'shop'),
-          listings: s.list(owner, 'listing'),
+          shops: s
+            .list(owner, 'shop')
+            .map((shop) =>
+              config.noonAccounts?.some((b) => b.owner === owner && b.shop === shop.id && b.oauth)
+                ? { ...shop, noonLinked: true, noonFixture: !!config.noonFetch }
+                : shop,
+            ),
+          listings: !compact || data.picker ? s.list(owner, 'listing') : [],
           cfg,
           aiBadge: advisor.badge(owner),
           insightBadge: insights.badge(owner),
-          products: list(owner, 'product'),
-          shipments: list(owner, 'shipment'),
-          sheets: list(owner, 'sheet'),
-          jobs: list(owner, 'job'),
+          products: !compact
+            ? list(owner, 'product')
+            : data.popup
+              ? reads.captured(owner)
+              : data.picker && data.revision !== catalog.revision
+                ? list(owner, 'product')
+                : [],
+          shipments:
+            !compact || data.view === 'shipping'
+              ? list(owner, 'shipment')
+              : reads.running(owner, 'shipment'),
+          sheets: !compact || data.picker ? list(owner, 'sheet') : [],
+          jobs: !compact || data.view === 'studio' ? list(owner, 'job') : reads.running(owner, 'job'),
           connections: s.list(owner, 'connection'),
-          logs: log(owner),
+          logs: compact && !data.logs ? [] : log(owner),
         }
+      }
       case 'prefs': {
         const parsed = settings.safeParse({ ...s.user(owner).prefs, ...data })
         strict(parsed.success)
@@ -202,7 +310,11 @@ export function makeService(s, config) {
           strict(Array.isArray(data.ids))
           for (const key of data.ids) s.get(owner, kind, key)
         }
-        const items = list(owner, kind, data.query).filter((o) => !data.ids || data.ids.includes(o.id))
+        const ids = data.ids && new Set(data.ids)
+        const items =
+          kind === 'product' && data.catalog
+            ? reads.page(owner, data.catalog, true).items
+            : list(owner, kind, data.query).filter((o) => !ids || ids.has(o.id))
         s.audit(owner, '', 'exported', kind)
         if (kind === 'product')
           return csv(
@@ -386,10 +498,7 @@ export function makeService(s, config) {
         return {
           ...(a.count ? { ai: a } : {}),
           ...(market.count ? { market } : {}),
-          count:
-            list(owner, 'product').filter((p) => eligible(p, prefs) && p.unread).length +
-            a.count +
-            market.count,
+          count: reads.summary(owner, prefs).unread + a.count + market.count,
           lang: prefs.lang,
         }
       }
@@ -405,6 +514,7 @@ export function makeService(s, config) {
   }
   return {
     call,
+    cacheStats: reads.stats,
     poll: () =>
       Promise.all([
         catalog.poll().then(async () => {
@@ -413,12 +523,21 @@ export function makeService(s, config) {
         }),
         fulfillment.poll(),
         finance.poll(),
+        meta.poll(),
+        access.sweep?.(),
       ]),
     shutdown() {
+      jobs.shutdown()
+      reads.clear()
+      access.shutdown?.()
+      meta.shutdown()
       insights.shutdown()
       advisor.shutdown()
     },
     leadPage: advisor.page,
+    noonRoute: access.route,
+    metaRoute: meta.route,
+    pollMeta: meta.poll,
     receiveNoon: fulfillment.receive,
     pollNoon: fulfillment.poll,
   }

@@ -1,3 +1,4 @@
+import Meta from './Meta.jsx'
 import { useEffect, useRef, useState } from 'react'
 import {
   Sparkles,
@@ -48,6 +49,7 @@ const tabs = {
   alerts: Inbox,
   create: Sparkles,
   crm: Users,
+  meta: MessageSquare,
   settings: Settings2,
 }
 const multi = [
@@ -715,6 +717,18 @@ function Creative({ c, p }) {
           <small>{a('blocked')}</small>
         ) : (
           <>
+            <div>
+              <Button
+                disabled={!draft.body?.trim()}
+                onClick={() => {
+                  c.setMetaDraft([draft.headline, draft.body].filter(Boolean).join('\n\n'))
+                  c.choose('meta')
+                  window.scrollTo(0, 0)
+                }}
+              >
+                {c.lang === 'ar' ? 'نقل المسودة إلى فيسبوك' : '带入 Facebook 发帖草稿'}
+              </Button>
+            </div>
             <h2>{a('publish')}</h2>
             <small>{a(hosted ? 'publicHint' : 'localHint')}</small>
             {area(
@@ -939,6 +953,7 @@ function Board({ shop, country, demo, product, a }) {
     [busy, wait] = useState(false),
     [error, setError] = useState(''),
     [message, say] = useState('')
+  const [metaDraft, setMetaDraft] = useState('')
   const [active, setActive] = useState(product?.id || '')
   const products = state.products.filter(
     (p) => !!p.sample === demo && (!p.market?.country || p.market.country === country),
@@ -1029,14 +1044,22 @@ function Board({ shop, country, demo, product, a }) {
     setRules,
     active,
     setActive,
+    metaDraft,
+    setMetaDraft,
     format,
     prepare,
     pick,
     setError,
   }
-  const View = { chat: Chat, rank: Ranking, create: Create, crm: CRM, alerts: Alerts, settings: Config }[
-    tab
-  ]
+  const View = {
+    chat: Chat,
+    rank: Ranking,
+    create: Create,
+    crm: CRM,
+    meta: Meta,
+    alerts: Alerts,
+    settings: Config,
+  }[tab]
   return (
     <>
       <div ref={banner} className="a-messages">
@@ -1060,55 +1083,59 @@ function Board({ shop, country, demo, product, a }) {
                   if (k === 'crm' || k === 'alerts') run('read')
                 }}
               >
-                {a(k)}
+                {k === 'meta' ? 'Facebook' : a(k)}
               </Button>
             ))}
           </div>
-          <div className="row wrap spread a-config">
-            <div className="row wrap">
-              <Select
-                aria-label={a('model')}
-                items={[
-                  ['rules', a('rules')],
-                  ...data.models.map((v) => [
-                    v.id,
-                    a(v.local ? 'local' : 'cloud') + ' · ' + v.model + ' / ' + v.id,
-                  ]),
-                ]}
-                value={selected}
-                onChange={(v) => {
-                  select(v)
-                  approve(false)
-                }}
-              />
-              {model && (
-                <small>
-                  {model.calls} / {model.maxCalls}
-                </small>
+          {tab !== 'meta' && (
+            <>
+              <div className="row wrap spread a-config">
+                <div className="row wrap">
+                  <Select
+                    aria-label={a('model')}
+                    items={[
+                      ['rules', a('rules')],
+                      ...data.models.map((v) => [
+                        v.id,
+                        a(v.local ? 'local' : 'cloud') + ' · ' + v.model + ' / ' + v.id,
+                      ]),
+                    ]}
+                    value={selected}
+                    onChange={(v) => {
+                      select(v)
+                      approve(false)
+                    }}
+                  />
+                  {model && (
+                    <small>
+                      {model.calls} / {model.maxCalls}
+                    </small>
+                  )}
+                </div>
+                {!demo && !products.length && (
+                  <Button icon={FileDown} onClick={() => choose('settings')}>
+                    {a('market')}
+                  </Button>
+                )}
+                {demo && !products.length && (
+                  <Button variant="primary" onClick={() => app.run(() => app.mutate('examples'))}>
+                    {a('seed')}
+                  </Button>
+                )}
+              </div>
+              {model && !model.local && (
+                <CheckBox checked={consent} onChange={approve}>
+                  {a('agree')}
+                </CheckBox>
               )}
-            </div>
-            {!demo && !products.length && (
-              <Button icon={FileDown} onClick={() => choose('settings')}>
-                {a('market')}
-              </Button>
-            )}
-            {demo && !products.length && (
-              <Button variant="primary" onClick={() => app.run(() => app.mutate('examples'))}>
-                {a('seed')}
-              </Button>
-            )}
-          </div>
-          {model && !model.local && (
-            <CheckBox checked={consent} onChange={approve}>
-              {a('agree')}
-            </CheckBox>
+              {demo ? (
+                <div className="a-test">{a('demoHint')}</div>
+              ) : (
+                <small>{a(state.cfg.hot ? 'sourceOk' : 'noSource')}</small>
+              )}
+              {!data.models.length && tab !== 'settings' && <small>{a('noModel')}</small>}
+            </>
           )}
-          {demo ? (
-            <div className="a-test">{a('demoHint')}</div>
-          ) : (
-            <small>{a(state.cfg.hot ? 'sourceOk' : 'noSource')}</small>
-          )}
-          {!data.models.length && tab !== 'settings' && <small>{a('noModel')}</small>}
           <View c={c} />
         </fieldset>
       ) : (

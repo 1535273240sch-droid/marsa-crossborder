@@ -1,3 +1,4 @@
+import path from 'node:path'
 import fs from 'node:fs'
 import { zipSync, unzipSync } from 'fflate'
 import { createHash } from 'node:crypto'
@@ -43,6 +44,8 @@ for (const entry of [
   'package-lock.json',
   'config.example.json',
   '启动泊岸.cmd',
+  '检查NOON接入.cmd',
+  '检查社媒接入.cmd',
   '安装本地AI.cmd',
   '启动集成沙箱.cmd',
   '停止泊岸.cmd',
@@ -54,8 +57,9 @@ for (const entry of [
   'qa/package-tests.txt',
 ])
   add(entry)
-fs.mkdirSync('release', { recursive: true })
-const target = 'release/' + root + '.zip'
+const release = path.resolve(process.env.MARSA_RELEASE_DIR || 'release')
+fs.mkdirSync(release, { recursive: true })
+const target = path.join(release, root + '.zip')
 fs.writeFileSync(target, zipSync(files, { level: 6 }))
 const contents = fs.readFileSync(target),
   test = unzipSync(contents)

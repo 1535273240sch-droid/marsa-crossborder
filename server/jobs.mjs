@@ -1,3 +1,4 @@
+import { renderPool } from './render-pool.mjs'
 import { assets } from './connectors.mjs'
 import { fail, strict } from './store.mjs'
 import { root } from './config.mjs'
@@ -17,41 +18,46 @@ const shape = z.object({
   confirmed: z.boolean().default(false),
 })
 export function createJobs(s) {
-  let busy = false
+  const pool = renderPool()
+  let busy = false,
+    stopped = false
   const queue = []
   async function drain() {
-    if (busy) return
+    if (busy || stopped) return
     busy = true
-    while (queue.length) {
-      const { owner, id } = queue.shift()
-      const job = s.get(owner, 'job', id)
-      const change = (more) => s.save(owner, 'job', { ...job, ...more })
-      try {
-        change({ status: 'working', progress: 10 })
-        const { render } = await import('./render.mjs')
-        const inputs = job.inputs.map((key) => s.media(owner, key).bytes)
-        const { result, thumb } = await render(job, inputs, (progress) =>
-          change({ status: 'working', progress }),
-        )
-        s.transaction(() => {
-          const output = s.putMedia(owner, result, job.format === 'jpg' ? 'image/jpeg' : 'image/png')
-          const preview = s.putMedia(owner, thumb, 'image/jpeg')
-          change({ status: 'done', progress: 100, output, preview })
-          s.audit(owner, id, 'renderDone', job.type)
-        })
-      } catch (e) {
-        const error = e.publicCode || 'renderError'
-        change({ status: 'failed', error, progress: 0 })
-        s.audit(owner, id, 'renderFailed', error)
+    try {
+      while (queue.length && !stopped) {
+        const { owner, id } = queue.shift()
+        const job = s.get(owner, 'job', id)
+        const change = (more) => s.save(owner, 'job', { ...job, ...more })
+        try {
+          change({ status: 'working', progress: 10 })
+          const inputs = job.inputs.map((key) => s.media(owner, key).bytes)
+          const { result, thumb } = await pool.submit(job, inputs, (progress) =>
+            change({ status: 'working', progress }),
+          )
+          s.transaction(() => {
+            const output = s.putMedia(owner, result, job.format === 'jpg' ? 'image/jpeg' : 'image/png')
+            const preview = s.putMedia(owner, thumb, 'image/jpeg')
+            change({ status: 'done', progress: 100, output, preview })
+            s.audit(owner, id, 'renderDone', job.type)
+          })
+        } catch (e) {
+          if (stopped) return
+          const error = e.publicCode || 'renderError'
+          change({ status: 'failed', error, progress: 0 })
+          s.audit(owner, id, 'renderFailed', error)
+        }
       }
+    } finally {
+      busy = false
     }
-    busy = false
   }
   function enqueue(owner, job) {
     const status = s.save(owner, 'job', { ...job, status: 'queued', error: null, progress: 0 })
     s.audit(owner, status.id, 'renderStart', job.type)
     queue.push({ owner, id: status.id })
-    setImmediate(drain)
+    setImmediate(() => drain().catch(() => console.error('Image task interrupted')))
     return status
   }
   function create(owner, data) {
@@ -107,14 +113,14 @@ export function createJobs(s) {
   async function preview(owner, file) {
     const raw = source(owner, file)
     try {
-      const { cutout } = await import('./render.mjs')
-      const img = await cutout(raw, 'auto', true)
+      const img = await pool.submit(null, [raw])
       return 'data:image/png;base64,' + img.toString('base64')
     } catch (e) {
       fail(e.publicCode || 'invalidImage')
     }
   }
   function retry(owner, data) {
+    strict(queue.length < 20, 'queueFull')
     const job = s.get(owner, 'job', data.id)
     strict(job.status === 'failed', 'locked')
     if (data.mode === 'keep') job.mode = 'keep'
@@ -131,7 +137,7 @@ export function createJobs(s) {
     })
   }
   for (const { owner, id, kind } of s.rows(
-    "SELECT owner,id,kind FROM records WHERE json_extract(content,'$.status') IN ('queued','working','syncing')",
+    "SELECT owner,id,kind FROM records WHERE kind IN ('job','shipment') AND json_extract(content,'$.status') IN ('queued','working','syncing')",
   )) {
     const item = s.get(owner, kind, id)
     if (kind === 'job') enqueue(owner, item)
@@ -140,5 +146,14 @@ export function createJobs(s) {
       s.audit(owner, id, 'syncFailed', 'interrupted')
     }
   }
-  return { create, retry, remove, preview }
+  return {
+    create,
+    retry,
+    remove,
+    preview,
+    shutdown() {
+      stopped = true
+      pool.close()
+    },
+  }
 }

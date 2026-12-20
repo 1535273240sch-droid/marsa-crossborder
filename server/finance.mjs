@@ -1,3 +1,5 @@
+import { download } from './insight-noon.mjs'
+import { mapField, required } from '../src/finance.mjs'
 import { randomUUID } from 'node:crypto'
 import { hash, now, strict, fail } from './store.mjs'
 import {
@@ -14,7 +16,8 @@ import { apiClient, scopeKeys } from './noon-api.mjs'
 
 const empty = () => ({ rev: 0, batches: [], notes: [], labels: [], jobs: [], paused: true })
 const compact = (s, n = 240) => (typeof s === 'string' ? s.trim().slice(0, n) : '')
-const keyOf = (s, shop, demo) => [s, shop.noon.rev, demo ? 'demo' : 'store'].join('|')
+const keyOf = (s, shop, demo, official = false) =>
+  [s, shop.noon.rev, demo ? 'demo' : official ? 'official' : 'store'].join('|')
 const safeKey = (v) => typeof v === 'string' && /^[\w.:-]{1,180}$/.test(v)
 function checkBatch(book, profile, d, plans = []) {
   const { kind, rows, sign = 'signed' } = d
@@ -240,11 +243,52 @@ function seed(book, p) {
       'DEMO',
     )
 }
-function health(s, owner, shop) {
+// An OAuth export is never mixed into the editable file ledger.
+async function officialBatch(config, book, shop, job, spec, link) {
+  const [header, ...matrix] = await download(config, link, spec.hosts)
+  strict(header?.length && header.length <= 180 && matrix.length > 0 && matrix.length <= 5000, 'fileSize')
+  const mapping = header.map((h) => mapField(spec.kind, h))
+  const cols = mapping.filter(Boolean)
+  strict(
+    new Set(cols).size === cols.length &&
+      [...required[spec.kind], 'id_partner', 'store', 'country_code'].every((k) => cols.includes(k)),
+    'nHeader',
+  )
+  const rows = matrix.map((line, i) => {
+    strict(line.length === mapping.length, 'nHeader')
+    const row = { _line: i + 2 }
+    mapping.forEach((k, j) => {
+      if (k) row[k] = line[j].trim()
+    })
+    const date = day(row.report_date || row.statement_date)
+    strict(
+      date &&
+        date >= job.from &&
+        date <= job.to &&
+        row.id_partner === shop.noon.partner &&
+        row.store === shop.noon.store &&
+        row.country_code?.toUpperCase() === shop.noon.country,
+      'nScope',
+    )
+    return row
+  })
+  const batch = checkBatch(book, shop.noon, { kind: spec.kind, rows, source: job.ref })
+  strict(!batch.issues.length, batch.issues[0]?.code || 'mFields')
+  const inserted = insert(book, batch, 'NOON · ' + job.ref)
+  if (inserted) inserted.origin = 'official'
+  calculateFinance(book)
+  return { imported: batch.staged.length, duplicate: batch.duplicate }
+}
+function health(s, owner, shop, official = false) {
   const ops = s
     .list(owner, 'fulfillment')
-    .filter((x) => x.shop === shop.id && x.channel !== 'demo' && x.scope === shop.noon.rev)
-  const offers = s.list(owner, 'noonOffer').filter((x) => x.shop === shop.id)
+    .filter(
+      (x) =>
+        x.shop === shop.id &&
+        (official ? x.channel === 'official' && x.oauth : !x.oauth && x.channel !== 'demo') &&
+        x.scope === shop.noon.rev,
+    )
+  const offers = official ? [] : s.list(owner, 'noonOffer').filter((x) => x.shop === shop.id)
   return {
     ops: ops.map((x) => ({
       source: x.channel,
@@ -268,7 +312,7 @@ function validateScope(s, owner, shop, scope) {
 export function financeService(s, config) {
   const active = new Set(),
     accounts = config.noonAccounts || [],
-    clients = new Map()
+    clients = new WeakMap()
   const channel = (owner, shop) =>
     accounts.find(
       (x) =>
@@ -285,23 +329,32 @@ export function financeService(s, config) {
     strict(typeof d.shop === 'string' && typeof d.demo === 'boolean', 'invalid')
     const shop = s.get(owner, 'shop', d.shop)
     validateScope(s, owner, shop, d.scope)
-    const ref = keyOf(shop.id, shop, d.demo)
+    const official = d.official === true
+    strict(!official || !d.demo, 'invalid')
+    const ref = keyOf(shop.id, shop, d.demo, official)
     const load = () =>
-      s.byRef(owner, 'finance', ref) || { ...empty(), shop: d.shop, scope: d.scope, demo: d.demo }
+      s.byRef(owner, 'finance', ref) || { ...empty(), shop: d.shop, scope: d.scope, demo: d.demo, official }
+    const candidate = !d.demo && !config.sandbox && channel(owner, shop)
     const book = load(),
-      b = !d.demo && !config.sandbox && channel(owner, shop),
+      b = candidate && !!candidate.oauth === official && candidate,
       op = d.op
     const output = (extra) => ({
       ...book,
-      health: d.demo ? null : health(s, owner, shop),
+      health: d.demo ? null : health(s, owner, shop, official),
       catalogEnabled: !!b,
       reports: b ? (b.financeReports || []).map((x) => ({ code: x.code, kind: x.kind })) : [],
       ...extra,
     })
     if (op === 'read') return output()
+    if (official) {
+      strict(b, 'notConfigured')
+      b.checkAccess()
+      strict(['catalog', 'request', 'status', 'pause'].includes(op), 'locked')
+    }
     strict(!active.has(ref), 'fBusy')
     strict(background || book.rev === d.rev, 'conflict')
     const save = (action, record = '') => {
+      if (official) b.checkAccess()
       validateScope(s, owner, s.get(owner, 'shop', shop.id), d.scope)
       strict(book.rev === load().rev, 'conflict')
       book.rev++
@@ -377,6 +430,7 @@ export function financeService(s, config) {
             !book.jobs.some((j) => j.code === d.code && j.from === d.from && j.to === d.to && !j.complete),
             'locked',
           )
+          if (official) strict(Date.parse(d.to) - Date.parse(d.from) < 92 * 86400000, 'mFields')
           const params = Object.fromEntries(
             Object.entries(spec.params).map(([k, v]) => [
               k,
@@ -401,16 +455,18 @@ export function financeService(s, config) {
             status: 'queued',
             complete: false,
           })
+          if (official) book.paused = false
           save(op)
           return output()
         }
+        if (official) strict(job && !job.complete, 'locked')
         const r = await api.reportStatus(job.ref)
         strict(
           r.project_code === b.project && r.export_category_code === job.code && r.export_code === job.ref,
           'nScope',
         )
         const status = compact(r.export_status, 45)
-        strict(status, 'badResponse')
+        strict(status && (!official || /^[a-zA-Z0-9 _-]{1,45}$/.test(status)), 'badResponse')
         let link = ''
         if (r.download_url) {
           strict(typeof r.download_url === 'string' && URL.canParse(r.download_url), 'badResponse')
@@ -425,11 +481,44 @@ export function financeService(s, config) {
           )
           link = url.href
         }
+        if (official) {
+          const failed = /failed|expired|cancelled|error/i.test(status)
+          strict(!failed || !link, 'badResponse')
+          if (link) {
+            b.checkAccess()
+            const counts = await officialBatch(config, book, shop, job, spec, link)
+            Object.assign(job, counts)
+          }
+          Object.assign(job, {
+            status: link ? 'imported' : status,
+            checked: now(),
+            complete: !!link || failed,
+            error: failed ? 'fRejected' : '',
+          })
+          save(op)
+          return output()
+        }
         job.status = status
         job.checked = now()
         job.complete = !!link || /failed|expired|cancelled|error/i.test(status)
         save(op)
         return output(!background && link ? { download: { link, job: job.id } } : {})
+      } catch (e) {
+        if (official && op === 'status' && job && !job.complete) {
+          const prior = load()
+          // Discard any staged changes on a failed validation or download.
+          Object.assign(book, prior)
+          const pending = book.jobs.find((x) => x.id === d.job)
+          if (pending && !pending.complete) {
+            pending.error = e.publicCode || 'badResponse'
+            pending.checked = now()
+            pending.attempts = (pending.attempts || 0) + 1
+            if (pending.attempts >= 5 || !['fRemote', 'timeout', 'rateLimited'].includes(pending.error))
+              pending.complete = true
+            save('reportError')
+          }
+        }
+        throw e
       } finally {
         active.delete(ref)
       }
@@ -445,7 +534,7 @@ export function financeService(s, config) {
       for (const b of accounts.filter((x) => x.financeReports?.length)) {
         try {
           const shop = s.get(b.owner, 'shop', b.shop)
-          const data = s.byRef(b.owner, 'finance', keyOf(b.shop, shop, false))
+          const data = s.byRef(b.owner, 'finance', keyOf(b.shop, shop, false, !!b.oauth))
           if (!data || data.paused) continue
           const job = data.jobs
             .filter((x) => !x.complete && (!x.checked || Date.parse(x.checked) < Date.now() - 60000))
@@ -453,7 +542,14 @@ export function financeService(s, config) {
           if (job)
             await run(
               b.owner,
-              { shop: b.shop, scope: data.scope, demo: false, op: 'status', job: job.id },
+              {
+                shop: b.shop,
+                scope: data.scope,
+                demo: false,
+                official: !!b.oauth,
+                op: 'status',
+                job: job.id,
+              },
               true,
             )
         } catch {

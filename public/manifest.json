@@ -1,11 +1,46 @@
 {
   "manifest_version": 3,
   "name": "泊岸 MARSA · 跨境运营助手",
-  "description": "面向中东卖家的独立运营助手。采集市场关键词、按品类选品、辅助 NOON 商品与订单管理、对账及利润核算。需配套 Windows x64 本地服务，部分功能需商户授权。",
-  "version": "2.5.0",
+  "description": "打开 NOON 店铺首页后，自动只读同步商品、订单、FBN 库存、交接、客户退货和结算单的可见列表至本机。支持暂停，无需插件账号。",
+  "version": "3.4.1",
   "optional_permissions": ["notifications"],
   "permissions": ["activeTab", "scripting", "storage", "alarms"],
   "host_permissions": ["http://127.0.0.1/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://welcome.noon.partners/*", "https://noon-store.noon.partners/*"],
+      "js": ["noon-watch.js"],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://noon-catalog.noon.partners/en/catalog*",
+        "https://noon-catalog.noon.partners/ar/catalog*",
+        "https://directship.noon.partners/en/orders*",
+        "https://directship.noon.partners/ar/orders*",
+        "https://fbn.noon.partners/en-ae/inventory*",
+        "https://fbn.noon.partners/ar-ae/inventory*",
+        "https://fbn.noon.partners/en-sa/inventory*",
+        "https://fbn.noon.partners/ar-sa/inventory*",
+        "https://directship.noon.partners/en/handovers*",
+        "https://directship.noon.partners/ar/handovers*",
+        "https://directship.noon.partners/en/warehouse*",
+        "https://directship.noon.partners/ar/warehouse*",
+        "https://mp-partners-fbp-returns.noon.partners/en-ae*",
+        "https://mp-partners-fbp-returns.noon.partners/ar-ae*",
+        "https://mp-partners-fbp-returns.noon.partners/en-sa*",
+        "https://mp-partners-fbp-returns.noon.partners/ar-sa*",
+        "https://noon-payments.noon.partners/en/statements*",
+        "https://noon-payments.noon.partners/ar/statements*"
+      ],
+      "js": ["noon-module.js"],
+      "run_at": "document_idle",
+      "world": "ISOLATED",
+      "all_frames": false
+    }
+  ],
   "background": { "service_worker": "worker.js" },
   "action": { "default_popup": "popup.html", "default_title": "泊岸 · MARSA" },
   "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },

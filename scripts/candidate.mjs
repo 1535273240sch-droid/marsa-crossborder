@@ -18,7 +18,7 @@ if (build) assert.match(build, /^\d+$/)
 const url = 'https://github.com/' + repo
 const sumfile = 'release/v' + version + '/SHA256SUMS.txt'
 const hashes = fs.readFileSync(sumfile, 'utf8').trim().split(/\r?\n/)
-const kinds = ['Windows-x64', 'Extension', 'Source', 'QA']
+const kinds = ['Windows-x64', 'Extension', 'Source', 'QA', 'Cloud']
 assert.equal(hashes.length, kinds.length)
 const files = []
 for (const kind of kinds) {
@@ -35,9 +35,12 @@ for (const kind of kinds) {
 }
 const docFiles = [
   'releases/v' + version + '.md',
+  '部署与验收3.4.md',
   '开发交接.md',
   '接口联调矩阵.md',
   '甲方授权清单.md',
+  '社媒讨论与选品2.8.md',
+  '社媒讨论验收2.8.md',
   '市场需求验收.md',
 ]
 for (const file of docFiles) assert.ok(fs.statSync('docs/' + file).size > 0)
@@ -71,7 +74,8 @@ const guide = [
   '4. ' +
     files[3].name +
     ' 收录验收记录和测试截图。历史记录含本机实测，当前 CI 的步骤及输出请以本次 Actions 日志为准。',
-  '5. SHA256SUMS.txt 对应以上四个内部压缩包。不要转发已运行的目录、授权文件、用户数据库或真实业务截图。',
+  '5. ' + files[4].name + ' 用于云端自托管，先阅读 docs/部署与验收3.4.md。',
+  '6. SHA256SUMS.txt 对应以上五个内部压缩包。不要转发已运行的目录、授权文件、用户数据库或真实业务截图。',
   '',
   '## 版本与资料',
   '',

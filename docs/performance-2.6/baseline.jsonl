@@ -1,0 +1,17 @@
+{"time":"2026-12-19T06:56:22.134Z","size":100,"users":20,"stateBytes":65395}
+{"time":"2026-12-19T06:56:22.680Z","size":100,"n":1,"test":"state","rounds":60,"completed":60,"errors":{},"p50":8,"p95":10,"p99":13.8,"max":13.8,"ops":120.8,"writes":0,"saved":0,"peakMiB":88,"rssMiB":87,"loopMaxMs":12}
+{"time":"2026-12-19T06:56:22.966Z","size":100,"n":5,"test":"state","rounds":12,"completed":60,"errors":{},"p50":23.2,"p95":28.5,"p99":31.7,"max":31.7,"ops":211.7,"writes":0,"saved":0,"peakMiB":106,"rssMiB":106,"loopMaxMs":15}
+{"time":"2026-12-19T06:56:23.527Z","size":100,"n":20,"test":"state","rounds":6,"completed":120,"errors":{},"p50":89.5,"p95":108.4,"p99":115,"max":122.7,"ops":214.6,"writes":0,"saved":0,"peakMiB":113,"rssMiB":113,"loopMaxMs":29}
+{"time":"2026-12-19T06:56:24.277Z","size":100,"n":20,"test":"extension","rounds":6,"completed":120,"errors":{},"p50":123.6,"p95":135.7,"p99":135.9,"max":136,"ops":160.3,"writes":0,"saved":0,"peakMiB":114,"rssMiB":106,"loopMaxMs":30}
+{"time":"2026-12-19T06:56:25.205Z","size":100,"n":20,"test":"mix","rounds":10,"completed":200,"errors":{},"p50":91.6,"p95":107.4,"p99":116,"max":121.3,"ops":216,"writes":40,"saved":40,"peakMiB":159,"rssMiB":159,"loopMaxMs":44}
+{"time":"2026-12-19T06:56:25.802Z","size":1000,"users":20,"stateBytes":648810}
+{"time":"2026-12-19T06:56:28.683Z","size":1000,"n":1,"test":"state","rounds":60,"completed":60,"errors":{},"p50":43.3,"p95":53.8,"p99":59.7,"max":59.7,"ops":22.2,"writes":0,"saved":0,"peakMiB":185,"rssMiB":165,"loopMaxMs":29}
+{"time":"2026-12-19T06:56:30.611Z","size":1000,"n":5,"test":"state","rounds":12,"completed":60,"errors":{},"p50":156.7,"p95":184.6,"p99":197.3,"max":197.3,"ops":31.2,"writes":0,"saved":0,"peakMiB":252,"rssMiB":252,"loopMaxMs":49}
+{"time":"2026-12-19T06:56:34.298Z","size":1000,"n":20,"test":"state","rounds":6,"completed":120,"errors":{},"p50":603.1,"p95":652.1,"p99":696.1,"max":698.6,"ops":32.7,"writes":0,"saved":0,"peakMiB":309,"rssMiB":254,"loopMaxMs":218}
+{"time":"2026-12-19T06:56:39.213Z","size":1000,"n":20,"test":"extension","rounds":6,"completed":120,"errors":{},"p50":794.2,"p95":942.6,"p99":999,"max":999.1,"ops":24.5,"writes":0,"saved":0,"peakMiB":315,"rssMiB":213,"loopMaxMs":227}
+{"time":"2026-12-19T06:56:44.426Z","size":1000,"n":20,"test":"mix","rounds":10,"completed":200,"errors":{},"p50":506.6,"p95":613.9,"p99":639.5,"max":652.3,"ops":38.4,"writes":40,"saved":40,"peakMiB":331,"rssMiB":304,"loopMaxMs":229}
+{"time":"2026-12-19T06:56:45.052Z","size":100,"users":200,"stateBytes":65395}
+{"time":"2026-12-19T06:56:45.947Z","size":100,"n":50,"test":"state","rounds":4,"completed":200,"errors":{},"p50":207.5,"p95":240.3,"p99":271.4,"max":287.8,"ops":235.8,"writes":0,"saved":0,"peakMiB":265,"rssMiB":265,"loopMaxMs":85}
+{"time":"2026-12-19T06:56:47.583Z","size":100,"n":100,"test":"state","rounds":4,"completed":400,"errors":{},"p50":394.6,"p95":461.9,"p99":498.5,"max":527.7,"ops":245.4,"writes":0,"saved":0,"peakMiB":272,"rssMiB":241,"loopMaxMs":141}
+{"time":"2026-12-19T06:56:50.969Z","size":100,"n":200,"test":"state","rounds":4,"completed":800,"errors":{},"p50":790.6,"p95":1020.8,"p99":1093.8,"max":1308.1,"ops":236.7,"writes":0,"saved":0,"peakMiB":303,"rssMiB":261,"loopMaxMs":339}
+{"time":"2026-12-19T06:56:51.017Z","phase":"complete","sheets":0,"peakMiB":261,"rssMiB":261,"loopMaxMs":0,"integrity":"ok"}

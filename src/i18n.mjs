@@ -8,6 +8,27 @@ const dictionary = {
   ...financeMessages,
   ...advisorMessages,
   insights: ['市场需求', 'طلب السوق'],
+  socialHeader: [
+    '仅接受 country、platform、date、text 四列，按模板顺序排列。',
+    'استخدم أعمدة النموذج الأربعة بالترتيب فقط.',
+  ],
+  socialSize: [
+    '请选择 1 MiB 以内、包含 1 至 2,000 条记录的 UTF-8 CSV 文件。',
+    'اختر ملف CSV بترميز UTF-8 حتى 1 MiB ومن 1 إلى 2000 سطر.',
+  ],
+  socialRow: ['第 {row} 行的市场、平台或列数不符。', 'تحقق من البلد والمنصة والأعمدة في السطر {row}.'],
+  socialDate: [
+    '第 {row} 行需填写当地最近 14 天内的日期（YYYY-MM-DD）。',
+    'أدخل تاريخاً محلياً ضمن آخر 14 يوماً في السطر {row}.',
+  ],
+  socialSensitive: [
+    '第 {row} 行为空、过长或含联系方式、链接等受限内容，已拒绝整批。',
+    'تم رفض الملف. راجع طول النص أو بيانات الاتصال والروابط في السطر {row}.',
+  ],
+  socialEmpty: [
+    '没有识别出有效商品，请检查产品名称和样本。',
+    'لم نتعرف على منتجات في العينة. تحقق من الأسماء.',
+  ],
   insightHeader: ['未识别报表字段，请核对来源和模板。', 'تحقق من نوع التقرير وعناوين الحقول.'],
   insightRow: ['第 {row} 行格式错误或数据重复。', 'تنسيق أو تكرار غير صالح في الصف {row}.'],
   insightCountry: ['国家或币种与所选市场不符。', 'البلد أو العملة لا يطابقان السوق.'],
@@ -140,8 +161,8 @@ const dictionary = {
   shopCode: ['店铺代码', 'رمز المتجر'],
   platform: ['平台', 'المنصة'],
   shopHint: [
-    '设置店铺与 ERP 的对应代码。平台账号授权由网关管理。',
-    'اربط رمز المتجر بنظام ERP. تتولى البوابة تفويض حساب المنصة.',
+    '在这里授权 NOON 或创建本地档案。刊登草稿通过单独的 ERP 网关提交。',
+    'اربط نون أو أنشئ ملفاً محلياً. تُرسل المسودات عبر بوابة ERP.',
   ],
   newDraft: ['新建刊登草稿', 'مسودة إدراج جديدة'],
   draft: ['草稿', 'مسودة'],
@@ -162,7 +183,7 @@ const dictionary = {
   sendErp: ['确认发送至 ERP', 'تأكيد الإرسال إلى ERP'],
   myShops: ['我的店铺', 'متاجري'],
   gatewayOn: ['ERP 网关已配置', 'بوابة ERP مهيأة'],
-  gatewayOff: ['本地模拟', 'محاكاة محلية'],
+  gatewayOff: ['ERP 未配置 · 仅模拟刊登', 'ERP غير مهيأ · محاكاة فقط'],
   shopStart: [
     '添加店铺后，选择商品并填写售价与库存，即可创建刊登草稿。',
     'أضف متجراً ثم اختر منتجاً وحدد السعر والمخزون لإنشاء مسودة.',
@@ -274,6 +295,34 @@ const dictionary = {
   studio: ['商品图工坊', 'استوديو الصور'],
   logs: ['操作日志', 'سجل العمليات'],
   settings: ['账号与连接', 'الحساب والاتصالات'],
+  deviceSettings: ['工作区与连接', 'مساحة العمل والاتصالات'],
+  deviceName: ['本机工作区', 'مساحة محلية'],
+  localWorkspace: ['启用本机工作区', 'تفعيل مساحة العمل المحلية'],
+  standalone: ['插件独立模式', 'وضع الإضافة المستقل'],
+  deviceFolder: [
+    '此插件未连接到本机工作区。请从正在运行的 Windows 整包加载 dist，或继续使用独立工具。',
+    'للربط المحلي حمّل مجلد dist من حزمة ويندوز قيد التشغيل أو تابع بالأدوات المستقلة.',
+  ],
+  standaloneHint: [
+    '可直接采集商品、导出表格和计算利润。需要完整工作台时，双击「启动泊岸.cmd」后重新连接。',
+    'يمكنك جمع المنتجات وتصدير الجداول وحساب الأرباح. شغّل «启动泊岸.cmd» لإعادة الاتصال بلوحة العمل.',
+  ],
+  draftSave: ['保存到插件', 'حفظ في الإضافة'],
+  deviceDraftSaved: ['已保存到本机插件草稿。', 'تم الحفظ في مسودات الإضافة المحلية.'],
+  draftHint: [
+    '草稿保存在此浏览器，卸载插件前请先导出。',
+    'تُحفظ المسودات في هذا المتصفح. صدّرها قبل إزالة الإضافة.',
+  ],
+  draftCount: ['商品草稿 · {n} 件', 'مسودات المنتجات · {n}'],
+  draftImport: ['导入商品库并更新同款', 'استيراد وتحديث المنتجات المطابقة'],
+  draftFull: ['插件草稿最多 100 件，请先导出并整理。', 'الحد 100 مسودة. صدّر المنتجات ثم نظّمها.'],
+  draftFailed: ['无法保存或读取插件草稿，请检查浏览器存储空间。', 'تحقق من مساحة التخزين في المتصفح.'],
+  draftSkipped: [
+    '商品库中有较新记录，已保留草稿供核对。',
+    'توجد بيانات أحدث في المكتبة. احتُفظ بالمسودات للمراجعة.',
+  ],
+  draftRemove: ['移除此条草稿', 'إزالة هذه المسودة'],
+  reconnect: ['重新连接', 'إعادة الاتصال'],
   catalog: ['选品', 'اختيار المنتجات'],
   tools: ['运营工具', 'أدوات التشغيل'],
   system: ['管理', 'الإدارة'],
@@ -668,11 +717,21 @@ const hostedLabels = {
   changedKey: 'cloudKey',
   local: 'lab',
 }
-export function locale(lang, hosted = false) {
+export function locale(lang, hosted = false, device = false) {
   const code = lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'zh-CN'
   return {
     t: (key, args) =>
-      translate(lang, hosted && Object.hasOwn(hostedLabels, key) ? hostedLabels[key] : key, args),
+      translate(
+        lang,
+        hosted && Object.hasOwn(hostedLabels, key)
+          ? hostedLabels[key]
+          : device && key === 'settings'
+            ? 'deviceSettings'
+            : device && key === 'account'
+              ? 'deviceName'
+              : key,
+        args,
+      ),
     num: (value, max = 3) =>
       value == null || value === ''
         ? '—'

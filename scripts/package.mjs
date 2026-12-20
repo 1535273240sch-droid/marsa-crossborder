@@ -9,7 +9,7 @@ const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
 if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.node.split('.')[0] !== '24')
   throw Error('Build on Windows x64 using Node.js 24')
 const name = 'Marsa-Windows-x64-' + version
-const root = path.resolve('release')
+const root = path.resolve(process.env.MARSA_RELEASE_DIR || 'release')
 fs.mkdirSync(root, { recursive: true })
 const hash = (b) => createHash('sha256').update(b).digest('hex')
 function collect(dir, base = '', include = () => true, out = {}) {
@@ -72,6 +72,8 @@ const allowed = new Set([
   'app.css',
   'app.js',
   'worker.js',
+  'noon-watch.js',
+  'noon-module.js',
   'popup.html',
 ])
 if (Object.keys(ext).some((k) => !allowed.has(k)) || Object.keys(ext).length !== allowed.size)
@@ -80,6 +82,45 @@ for (const file of Object.keys(ext))
   if (!/^(?:examples\/)?[a-zA-Z0-9-]+\.(?:css|js|json|svg|png|jpg|txt|html)$/.test(file))
     throw Error('Blocked extension entry')
 const manifest = JSON.parse(ext['manifest.json'])
+if (
+  JSON.stringify(manifest.content_scripts) !==
+  JSON.stringify([
+    {
+      matches: ['https://welcome.noon.partners/*', 'https://noon-store.noon.partners/*'],
+      js: ['noon-watch.js'],
+      run_at: 'document_idle',
+      world: 'ISOLATED',
+      all_frames: false,
+    },
+    {
+      matches: [
+        'https://noon-catalog.noon.partners/en/catalog*',
+        'https://noon-catalog.noon.partners/ar/catalog*',
+        'https://directship.noon.partners/en/orders*',
+        'https://directship.noon.partners/ar/orders*',
+        'https://fbn.noon.partners/en-ae/inventory*',
+        'https://fbn.noon.partners/ar-ae/inventory*',
+        'https://fbn.noon.partners/en-sa/inventory*',
+        'https://fbn.noon.partners/ar-sa/inventory*',
+        'https://directship.noon.partners/en/handovers*',
+        'https://directship.noon.partners/ar/handovers*',
+        'https://directship.noon.partners/en/warehouse*',
+        'https://directship.noon.partners/ar/warehouse*',
+        'https://mp-partners-fbp-returns.noon.partners/en-ae*',
+        'https://mp-partners-fbp-returns.noon.partners/ar-ae*',
+        'https://mp-partners-fbp-returns.noon.partners/en-sa*',
+        'https://mp-partners-fbp-returns.noon.partners/ar-sa*',
+        'https://noon-payments.noon.partners/en/statements*',
+        'https://noon-payments.noon.partners/ar/statements*',
+      ],
+      js: ['noon-module.js'],
+      run_at: 'document_idle',
+      world: 'ISOLATED',
+      all_frames: false,
+    },
+  ])
+)
+  throw Error('Unexpected automatic store access')
 if (manifest.version !== version || manifest.manifest_version !== 3) throw Error('Version mismatch')
 if (
   manifest.host_permissions?.join(',') !== 'http://127.0.0.1/*' ||
@@ -103,14 +144,23 @@ for (const file of [
   'package.json',
   'src/domain.mjs',
   'src/noon.mjs',
+  'src/noon-observation.mjs',
+  'src/noon-modules.mjs',
   'src/fulfillment.mjs',
   'src/finance.mjs',
   'src/advisor.mjs',
   'src/insight-rank.mjs',
+  'src/discussions.mjs',
   'scripts/ai-install.mjs',
   'scripts/verify-market.mjs',
   '安装本地AI.cmd',
   'scripts/backup.mjs',
+  'scripts/check-noon-setup.mjs',
+  '检查NOON接入.cmd',
+  '检查社媒接入.cmd',
+  'scripts/check-discussions.mjs',
+  'deploy/Caddyfile.noon.example',
+  'scripts/ops.mjs',
   'scripts/voucher.mjs',
   'scripts/sandbox.mjs',
   'scripts/launcher.mjs',

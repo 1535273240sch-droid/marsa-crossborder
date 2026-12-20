@@ -1,3 +1,6 @@
+import PublicMarket from './PublicMarket.jsx'
+import DiscussionPanel, { DiscussionEvidence, DiscussionDigest } from './DiscussionPanel.jsx'
+import { MessagesSquare } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
@@ -55,7 +58,7 @@ const defaults = {
   query: '',
   white: false,
 }
-const tabs = { rank: ListOrdered, topics: Search, sources: Database, inbox: Inbox }
+const tabs = { rank: ListOrdered, topics: Search, social: MessagesSquare, sources: Database, inbox: Inbox }
 const templates = {
   noon_ads: [
     'Campaign Name',
@@ -232,7 +235,10 @@ function TopicRows({ c, items, ranked = false }) {
           )}
         </div>
         <div className="mi-origin">
-          <bdi>{x.sources?.map((k) => i(k)).join(' · ')}</bdi>
+          <bdi>
+            {x.sources?.map((k) => i(k)).join(' · ')}
+            {x.discussion ? ' · ' + i('socialCount') + ' ' + num(x.discussion.mentions) : ''}
+          </bdi>
           <small>{ranked ? x.reasons?.slice(0, 2).map(c.reason).join(' · ') : i(x.category)}</small>
         </div>
         <div className="mi-match">
@@ -373,6 +379,7 @@ function Detail({ c, topic: x }) {
             <span key={key}>{c.reason(key)}</span>
           ))}
         </div>
+        {x.discussion && <DiscussionEvidence c={c} item={x.discussion} bonus={x.discussionBonus} />}
         <Product c={c} topic={x} />
         <div className="row wrap spread">
           <h3>
@@ -767,6 +774,9 @@ function Sources({ c }) {
     <>
       {!demo && (
         <>
+          {(sources.publicSources || Object.keys(c.data.openData || {}).length > 0) && (
+            <PublicMarket c={c} />
+          )}
           <div className="mi-sourcegrid">
             <div className="panel stack compact">
               <div className="row wrap spread">
@@ -1069,7 +1079,10 @@ function Results({ c }) {
             data-insight="analyze"
             icon={Sparkles}
             variant="secondary"
-            disabled={restricted || !topics.length}
+            disabled={
+              restricted ||
+              (!topics.length && !c.data.discussions?.items.length && !c.data.openGroups?.length)
+            }
             onClick={() => c.run('analyze')}
           >
             {i('analyze')}
@@ -1078,7 +1091,10 @@ function Results({ c }) {
             data-insight="push"
             icon={Send}
             variant="primary"
-            disabled={restricted || !topics.length}
+            disabled={
+              restricted ||
+              (!topics.length && !c.data.discussions?.items.length && !c.data.openGroups?.length)
+            }
             onClick={() => c.run('push')}
           >
             {i('push')}
@@ -1241,6 +1257,8 @@ function Schedule({ c }) {
   const [enabled, enable] = useState(!!s),
     [hour, setHour] = useState(String(s?.hour ?? 9))
   const [refresh, update] = useState(s?.refresh ?? true)
+  const [publicRefresh, updatePublic] = useState(!!s?.publicRefresh)
+  const [socialRefresh, updateSocial] = useState(!!s?.socialRefresh)
   const [useCurrent, setCurrent] = useState(!s?.filters)
   const model = models.find((m) => m.id === 'local' && m.local)
   const [provider, set] = useState(model ? s?.provider || 'local' : 'rules')
@@ -1255,6 +1273,8 @@ function Schedule({ c }) {
           enabled,
           hour: Number(hour),
           refresh: canRefresh && refresh,
+          publicRefresh: !!(!demo && sources.publicSources && publicRefresh),
+          socialRefresh: !!(!demo && sources.social && socialRefresh),
           provider,
           filters: selected,
           confirm: true,
@@ -1319,6 +1339,26 @@ function Schedule({ c }) {
           )}
         </CheckBox>
       )}
+      {!demo && sources.publicSources && (
+        <CheckBox
+          data-insight="public-refresh"
+          checked={publicRefresh}
+          disabled={!enabled}
+          onChange={updatePublic}
+        >
+          {i('publicRefresh')}
+        </CheckBox>
+      )}
+      {!demo && sources.social && (
+        <CheckBox
+          data-insight="social-refresh"
+          checked={socialRefresh}
+          disabled={!enabled}
+          onChange={updateSocial}
+        >
+          {i('socialRefresh')}
+        </CheckBox>
+      )}
       {s?.filters && (
         <CheckBox data-insight="use-filters" checked={useCurrent} disabled={!enabled} onChange={setCurrent}>
           {i('useFilters')}
@@ -1356,6 +1396,7 @@ function Letter({ c, letter: x, first }) {
       {show && (
         <div className="stack compact">
           <Report c={c} report={x.report} />
+          <DiscussionDigest c={c} items={x.discussionItems} />
           <Groups c={c} groups={x.groups} />
           {!!x.watch?.length && (
             <section className="panel mi-table">
@@ -1525,10 +1566,22 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
       setData({ ...r, reportLanguage: lang })
       if (!r.topics.some((x) => x.status === 'watch')) setOnlyWatch(false)
       if (op === 'read' && args.filters) setFilters(args.filters)
-      if (r.exportPending) say(i('noonPending'))
+      if (r.publicRead) say(i('publicRead', { ok: num(r.publicRead.ok), total: num(r.publicRead.total) }))
+      else if (r.exportPending) say(i('noonPending'))
       else if (r.pushed != null) say(t(r.pushed ? 'a_sent' : 'a_same'))
       else if (r.duplicate) say(i('duplicate'))
-      else if (r.imported != null) say(i('added', { n: num(r.imported) }))
+      else if (r.discussionImport && (op === 'socialFeed' || op === 'socialImport')) {
+        const x = r.discussionImport
+        say(
+          i('socialAccepted', {
+            all: num(x.input),
+            kept: num(x.accepted),
+            dup: num(x.duplicates),
+            ads: num(x.ads),
+            other: num(x.unmatched),
+          }),
+        )
+      } else if (r.imported != null) say(i('added', { n: num(r.imported) }))
       else if (op === 'remove') say(i('removed'))
       else if (op === 'clearInbox') say(i('cleared'))
       else if (op === 'disconnect') say(i('disconnected'))
@@ -1619,6 +1672,11 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
                 </button>
               ))}
             </div>
+            {data?.sources?.publicSources && !demo && tab !== 'sources' && (
+              <Button data-open="go" icon={Database} onClick={() => choose('sources')}>
+                {i('publicGo')}
+              </Button>
+            )}
             {data &&
               (demo ? (
                 <Button
@@ -1680,7 +1738,9 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
           </div>
         )}
         {data &&
-          (tab === 'sources' ? (
+          (tab === 'social' ? (
+            <DiscussionPanel c={c} />
+          ) : tab === 'sources' ? (
             <Sources c={c} />
           ) : tab === 'inbox' ? (
             <Reports c={c} />

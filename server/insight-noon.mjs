@@ -9,7 +9,7 @@ const validDay = (d) =>
   /^\d{4}-\d\d-\d\d$/.test(d) &&
   Number.isFinite(Date.parse(d)) &&
   new Date(d).toISOString().startsWith(d)
-async function download(cfg, link, hosts) {
+export async function download(cfg, link, hosts) {
   strict(typeof link === 'string' && URL.canParse(link), 'badResponse')
   const u = new URL(link)
   strict(

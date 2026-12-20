@@ -1,0 +1,16 @@
+# Optional dedicated HTTPS virtual host for the local Windows service.
+# Never publish the loopback workbench or enable URL/body logging here.
+{$MARSA_META_HOST} {
+    @callback path /meta/*
+    handle @callback {
+        request_body {
+            max_size 1MB
+        }
+        reverse_proxy 127.0.0.1:47821 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        respond 404
+    }
+}

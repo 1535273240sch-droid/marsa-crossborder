@@ -1,0 +1,119 @@
+.fb {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fb > div:empty {
+  display: none;
+}
+.fb .fb-hero {
+  background: linear-gradient(112deg, #fff 20%, #f4faf8 78%, #eef3f4);
+  padding: 22px;
+}
+.fb .fb-logo {
+  font: 700 31px Arial;
+  background: #12584f;
+  color: #fff;
+  border-radius: 13px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.fb .fb-state {
+  color: #61573c;
+  background: #f6f2e8;
+  border-radius: 18px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.fb .fb-state.ok {
+  color: #12584f;
+  background: #def2ea;
+}
+.fb details,
+.fb .fb-message {
+  border: 1px solid var(--border);
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: #fff;
+}
+.fb summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.fb details[open] summary {
+  margin-bottom: 10px;
+}
+.fb details div,
+.fb details p {
+  color: var(--muted);
+  margin-block: 6px;
+}
+.fb .fb-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 12px;
+}
+.fb .fb-status .panel {
+  gap: 6px;
+  justify-content: flex-start;
+}
+.fb .fb-status svg {
+  color: var(--accent);
+}
+.fb .fb-warn {
+  color: #935122;
+}
+.fb .fb-message p,
+.fb .fb-preview {
+  white-space: pre-wrap;
+  margin-block: 10px;
+  overflow-wrap: anywhere;
+}
+.fb textarea {
+  width: 100%;
+  resize: vertical;
+}
+.fb .fb-table {
+  max-width: 100%;
+  overflow: auto;
+  min-width: 0;
+}
+.fb table {
+  min-width: 680px;
+  width: 100%;
+  border-collapse: collapse;
+}
+.fb td,
+.fb th {
+  border-block-end: 1px solid var(--border);
+  padding: 10px;
+  text-align: start;
+  white-space: normal;
+}
+.fb .fb-table small {
+  display: block;
+}
+.fb fieldset,
+.fb .panel,
+.fb .row > div,
+.fb .field {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .fb .fb-hero {
+    padding: 15px;
+  }
+  .fb .fb-logo {
+    width: 35px;
+    height: 35px;
+    font-size: 24px;
+  }
+  .fb .row {
+    row-gap: 10px;
+  }
+  .fb .btn {
+    white-space: normal;
+  }
+}

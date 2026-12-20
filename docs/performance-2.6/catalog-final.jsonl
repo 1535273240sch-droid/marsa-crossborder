@@ -1,0 +1,9 @@
+{"n":100,"results":[162,70,56,51,50],"median":56,"errors":0,"iteration":1}
+{"n":1000,"results":[79,57,50,52,49],"median":52,"errors":0,"iteration":1}
+{"n":10000,"results":[70,65,51,54,56],"median":56,"errors":0,"iteration":1}
+{"n":100,"results":[173,59,55,53,57],"median":57,"errors":0,"iteration":2}
+{"n":1000,"results":[69,58,51,51,49],"median":51,"errors":0,"iteration":2}
+{"n":10000,"results":[61,56,48,47,49],"median":49,"errors":0,"iteration":2}
+{"n":100,"results":[159,63,57,53,52],"median":57,"errors":0,"iteration":3}
+{"n":1000,"results":[69,55,53,52,50],"median":53,"errors":0,"iteration":3}
+{"n":10000,"results":[64,56,56,52,50],"median":56,"errors":0,"iteration":3}

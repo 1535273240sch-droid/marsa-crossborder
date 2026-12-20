@@ -8,20 +8,49 @@ import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { unzipSync } from 'fflate'
 import { transport } from '../src/transport.mjs'
+const release = path.resolve(process.env.MARSA_RELEASE_DIR || 'release')
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-验收-'))
 let child, lab
 try {
-  const sums = fs.readFileSync('release/SHA256SUMS.txt', 'utf8').trim().split('\n')
+  const sums = fs.readFileSync(path.join(release, 'SHA256SUMS.txt'), 'utf8').trim().split('\n')
   let cwd
   for (const item of sums) {
     const [hash, name] = item.split('  ')
-    const bytes = fs.readFileSync(path.join('release', name))
+    const bytes = fs.readFileSync(path.join(release, name))
     assert.equal(createHash('sha256').update(bytes).digest('hex'), hash)
     const files = unzipSync(bytes)
     if (name.startsWith('Marsa-Extension')) {
       assert.equal(JSON.parse(Buffer.from(files['manifest.json'])).manifest_version, 3)
       assert.ok(files['app.js'] && files['worker.js'] && !files['server/index.mjs'])
+      assert.ok(files['noon-watch.js'] && files['noon-module.js'])
       const manifest = JSON.parse(Buffer.from(files['manifest.json']))
+      assert.deepEqual(
+        manifest.content_scripts?.flatMap((x) => x.matches),
+        [
+          'https://welcome.noon.partners/*',
+          'https://noon-store.noon.partners/*',
+          ...[
+            'https://noon-catalog.noon.partners/en/catalog*',
+            'https://noon-catalog.noon.partners/ar/catalog*',
+            'https://directship.noon.partners/en/orders*',
+            'https://directship.noon.partners/ar/orders*',
+            'https://fbn.noon.partners/en-ae/inventory*',
+            'https://fbn.noon.partners/ar-ae/inventory*',
+            'https://fbn.noon.partners/en-sa/inventory*',
+            'https://fbn.noon.partners/ar-sa/inventory*',
+            'https://directship.noon.partners/en/handovers*',
+            'https://directship.noon.partners/ar/handovers*',
+            'https://directship.noon.partners/en/warehouse*',
+            'https://directship.noon.partners/ar/warehouse*',
+            'https://mp-partners-fbp-returns.noon.partners/en-ae*',
+            'https://mp-partners-fbp-returns.noon.partners/ar-ae*',
+            'https://mp-partners-fbp-returns.noon.partners/en-sa*',
+            'https://mp-partners-fbp-returns.noon.partners/ar-sa*',
+            'https://noon-payments.noon.partners/en/statements*',
+            'https://noon-payments.noon.partners/ar/statements*',
+          ],
+        ],
+      )
       assert.equal(manifest.version, JSON.parse(fs.readFileSync('package.json')).version)
       for (const [size, icon] of Object.entries(manifest.icons)) {
         const img = Buffer.from(files[icon])
@@ -46,27 +75,84 @@ try {
       fs.writeFileSync(target, buf)
     }
   }
-  const url = 'http://127.0.0.1:47821'
-  const running = await fetch(url + '/health').catch(() => null)
-  assert.ok(!running, 'Stop other test server before verifying')
+  const isolated = process.argv.includes('--isolated')
+  let url = 'http://127.0.0.1:47821'
+  if (!isolated) {
+    const running = await fetch(url + '/health').catch(() => null)
+    assert.ok(!running, 'Use --isolated when a desktop service is running')
+  }
   const env = { ...process.env }
   for (const k of ['NODE_PATH', 'MARSA_DATA', 'MARSA_CONFIG', 'MARSA_PUBLIC_ORIGIN', 'MARSA_SIGNUP_CODE'])
     delete env[k]
   const node = path.join(cwd, 'runtime', 'node.exe')
-  child = spawn(node, ['--no-warnings', 'scripts/launcher.mjs', '--no-open'], {
+  const args = isolated
+    ? [
+        '--input-type=module',
+        '-e',
+        `
+    import {start} from './server/http.mjs'
+    import {listenForStop} from './scripts/lifecycle.mjs'
+    import fs from 'node:fs'
+    const isolatedApp=await start({port:0,schedule:false})
+    listenForStop(isolatedApp)
+    fs.writeFileSync('qa-origin.txt',isolatedApp.base)
+  `,
+      ]
+    : ['scripts/launcher.mjs', '--no-open']
+  child = spawn(node, ['--no-warnings', ...args], {
     cwd,
     env,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   child.stderr.pipe(process.stderr)
+  if (isolated) {
+    const marker = path.join(cwd, 'qa-origin.txt')
+    for (let i = 0; i < 100 && !fs.existsSync(marker) && child.exitCode === null; i++) await delay(100)
+    url = fs.readFileSync(marker, 'utf8')
+    assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/)
+  }
   for (let i = 0; i < 100; i++) {
     if ((await fetch(url + '/health').catch(() => null))?.ok) break
     await delay(100)
   }
-  const request = transport(url, { pin: () => {} })
-  const { token } = await request('register', { email: 'pack@qa.test', password: 'This-is-a-test-pass' })
+  const request = transport(url, { pin: () => {} }, (target, options) =>
+    fetch(target, { ...options, headers: { ...options.headers, origin: url } }),
+  )
+  const { token, local } = await request('localWorkspace', { lang: 'zh' })
+  assert.equal(local, true)
   const call = (action, data) => request(action, data, token)
+  assert.equal((await call('me')).local, true)
+  await assert.rejects(request('login', {}), { code: 'forbidden' })
+  console.log('PASS packaged local workspace, no signup or password')
+  assert.equal((await call('noonConnect', { op: 'status' })).status, 'disabled')
+  assert.equal((await fetch(url + '/noon-auth/login')).status, 404)
+  assert.ok(fs.existsSync(path.join(cwd, '检查NOON接入.cmd')))
+  const preflight = await import('node:child_process').then(({ spawnSync }) =>
+    spawnSync(node, ['--no-warnings', 'scripts/check-noon-setup.mjs'], {
+      env,
+      cwd,
+      windowsHide: true,
+      encoding: 'utf8',
+    }),
+  )
+  assert.equal(preflight.status, 2)
+  assert.match(preflight.stdout, /未启用 NOON OAuth/)
+  console.log(
+    'PASS packed V2.7 NOON offline setup check, disabled authorization and closed callback routes',
+  )
+  assert.ok(fs.existsSync(path.join(cwd, '检查社媒接入.cmd')))
+  const socialCheck = await import('node:child_process').then(({ spawnSync }) =>
+    spawnSync(node, ['--no-warnings', 'scripts/check-discussions.mjs'], {
+      env,
+      cwd,
+      windowsHide: true,
+      encoding: 'utf8',
+    }),
+  )
+  assert.equal(socialCheck.status, 2)
+  assert.match(socialCheck.stdout, /自动读取未启用/)
+  console.log('PASS packed V2.8 offline discussion configuration preflight')
   await call('examples')
   assert.equal((await call('state')).products.length, 8)
   const shop = await call('commerce', {
@@ -162,7 +248,19 @@ try {
   )
   const market = (op, params = {}) =>
     call('insights', { op, country: 'SA', demo: true, provider: 'rules', ...params })
-  assert.ok((await market('seed')).stats.recommended >= 6)
+  const practice = await market('seed')
+  assert.ok(practice.stats.recommended >= 6)
+  assert.equal(practice.discussions.items.find((x) => x.label === '便携风扇').buy, 4)
+  assert.equal(practice.topics.find((x) => x.label === '充电宝').status, 'watch')
+  assert.deepEqual((await market('read', { demo: false })).discussions.items, [])
+  console.log('PASS packed V2.8 discussion classification, risk control and isolation')
+  assert.equal((await market('read', { demo: false })).sources.publicSources, true)
+  assert.deepEqual(practice.openData, {})
+  const publicSnapshot = await market('read', { demo: false })
+  assert.deepEqual(publicSnapshot.listings, [])
+  assert.deepEqual(publicSnapshot.openGroups, [])
+  assert.deepEqual(practice.listings, [])
+  console.log('PASS packed V3.4 public market, price table and practice separation')
   assert.ok((await market('analyze')).report.summary)
   assert.equal((await market('push')).pushed, true)
   assert.equal((await market('push')).pushed, false)

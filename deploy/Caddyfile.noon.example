@@ -1,0 +1,16 @@
+# Only expose the OAuth bridge on a dedicated domain owned by the integrator.
+# Disable access/request logging for this host, also at any upstream edge.
+{$MARSA_NOON_HOST} {
+    @bridge path /noon-auth/login /noon-auth/bridge.js /noon-auth/connect /noon-auth/callback /noon-auth/complete /noon-auth/failed
+    handle @bridge {
+        request_body {
+            max_size 1KB
+        }
+        reverse_proxy 127.0.0.1:47821 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        respond 404
+    }
+}

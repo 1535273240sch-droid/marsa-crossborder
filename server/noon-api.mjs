@@ -8,7 +8,7 @@ const endpoint = 'https://noon-api-gateway.noon.partners'
 const code = z.string().regex(/^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,95}$/)
 export const scopeKeys = ['project', 'partner', 'store', 'country', 'warehouse', 'model']
 export const writes = ['ship', 'stock', 'awb', 'oos', 'cancel', 'addAwb', 'sandboxOrder']
-const binding = z
+export const binding = z
   .object({
     owner: z.uuid(),
     shop: z.uuid(),
@@ -109,19 +109,22 @@ export function apiClient(b, timeout, send = fetch) {
     expires = 0
   async function request(path, body, login = false) {
     try {
+      b.checkAccess?.()
       const result = await send(endpoint + path, {
         method: body ? 'POST' : 'GET',
         redirect: 'error',
         signal: AbortSignal.timeout(timeout),
         headers: {
-          'User-Agent': 'Marsa/2.5.0',
+          'User-Agent': 'Marsa/3.4.1',
           Accept: 'application/json',
           ...(body ? { 'Content-Type': 'application/json' } : {}),
           ...(login ? {} : { Cookie: cookie }),
         },
         body: body ? JSON.stringify(body) : undefined,
       })
+      b.checkAccess?.()
       if (result.status === 401) cookie = ''
+      if (login && [401, 403].includes(result.status)) b.invalidate?.()
       if (result.status !== 200) {
         await result.body?.cancel()
         fail(
@@ -172,7 +175,12 @@ export function apiClient(b, timeout, send = fetch) {
     } catch (e) {
       if (write || e.publicCode !== 'fAuth' || cookie) throw e
       await login()
-      return request(path, body)
+      try {
+        return await request(path, body)
+      } catch (err) {
+        if (err.publicCode === 'fAuth' && !cookie) b.invalidate?.()
+        throw err
+      }
     }
   }
   async function pages(next, field) {
@@ -194,6 +202,8 @@ export function apiClient(b, timeout, send = fetch) {
   const stock = (items) => ({ items: items.map((x) => ({ ...wh, ...x })) })
   const item = (nr) => ({ mp_item_nr: nr })
   return {
+    createAccess: (payload) => call('/identity/oauth/v1/token/create', payload, true),
+    exchangeAccess: (access_token) => call('/identity/oauth/v1/token/exchange', { access_token }, true),
     reportTypes: () => call('/impex/v1/export/category/list'),
     requestReport: (export_category_code, params) =>
       call('/impex/v1/export/create', { export_category_code, params }, true),

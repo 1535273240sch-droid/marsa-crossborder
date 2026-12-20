@@ -19,13 +19,13 @@ export const insightCategories = [
 const names = {
   electronics: [
     '便携风扇|手持风扇|迷你风扇|portable fan|handheld fan|hand held fan|mini fan|مروحة محمولة|مروحة يد|مروحة صغيرة',
-    '耳机|耳麦|耳塞式耳机|headphone|headset|earphone|earbud|airpods|سماعات رأس|سماعة رأس|سماعات بلوتوث|سماعات اذن|سماعات لاسلكية|سماعات',
-    '充电宝|移动电源|power bank|powerbank|بنك طاقة|باور بانك|باور بنك|شاحن متنقل',
+    '耳机|耳麦|magnetic neckband bluetooth|耳塞式耳机|headphone|headset|earphone|earbud|airpods|سماعات رأس|سماعة رأس|سماعات بلوتوث|سماعات اذن|سماعات لاسلكية|سماعات|ايربودز|اير بودز|سماعه بلوتوث',
+    '充电宝|移动电源|power bank|powerbank|بنك طاقة|باور بانك|باور بنك|شاحن متنقل|بطارية متنقلة|باوربانك|بور بنك',
     '手机壳|手机套|保护壳|phone case|phone cover|mobile cover|iphone case|iphone cover|كفر جوال|غطاء هاتف|كفر ايفون|جراب موبايل|جراب ايفون',
     '手机贴膜|钢化膜|screen protector|واقي شاشة|حماية شاشة',
-    '手机支架|phone stand|phone holder|حامل جوال|حامل هاتف',
-    '手机充电器|充电头|phone charger|iphone charger|wall charger|fast charger|شاحن جوال|شاحن سريع|شاحن ايفون',
-    '数据线|充电线|charging cable|usb cable|كابل شحن|سلك شاحن',
+    '手机支架|phone stand|phone holder|phone mount|حامل جوال|حامل هاتف',
+    '手机充电器|充电头|phone charger|iphone charger|wall charger|fast charger|شاحن جوال|شاحن سريع|شاحن ايفون|راس شاحن|شاحن حائط|wall cahrger',
+    '数据线|充电线|usb a to usb c cable|usb a to l cable|usb c to usb c cable|charging cable|usb cable|كابل شحن|سلك شاحن|usb c to lightning cable|سلك شحن|كيبل شحن',
     '无线充电器|wireless charger|شاحن لاسلكي',
     '智能手表|智能腕表|smartwatch|smart watch|ساعة ذكية',
     '蓝牙音箱|蓝牙音响|bluetooth speaker|مكبر صوت بلوتوث',
@@ -33,8 +33,26 @@ const names = {
     '笔记本电脑|laptop|لابتوب|لاب توب',
     '手机|智能手机|smartphone|mobile phone|جوال|هاتف ذكي',
     '苹果手机|iphone|ايفون',
+    '相机镜头|camera lens|camera lenses|autofocus lens|macro lens|zoom lens|عدسة كاميرا',
+    '相机三脚架|camera tripod|tripod|حامل ثلاثي',
+    '相机电池|camera battery|بطارية كاميرا',
+    '相机包|camera bag|حقيبة كاميرا',
+    '相机|digital camera|mirrorless camera|كاميرا رقمية',
+    '麦克风|microphone|ميكروفون',
     '投影仪|投影机|projector|بروجكتر',
     '游戏机|game console|playstation|بلايستيشن',
+    '旅行转换插头|travel adapter|travel adaptor|محول سفر',
+    '摄影稳定器|gimbal stabilizer|مثبت الكاميرا',
+    '手电筒|flashlight|مصباح يدوي|كشاف يدوي',
+    '智能音箱|smart speaker|مكبر صوت ذكي',
+    '电源插排|power strip|مشترك كهربائي',
+    '平板支架|tablet holder|tablet stand|حامل تابلت',
+    'USB扩展坞|usb hub|usb c hub|موزع يو اس بي',
+    '读卡器|card reader|قارئ بطاقات',
+    '旅行充电器|travel charger|شاحن سفر',
+    '电动牙刷|electric toothbrush|فرشاة اسنان كهربائية',
+    '摄像头检测器|hidden camera detector|كاشف كاميرات',
+    '按摩器|massager|جهاز مساج',
   ],
   home: [
     '台式风扇|桌面风扇|desk fan|table fan|مروحة مكتب',
@@ -66,7 +84,7 @@ const names = {
     '汽车脚垫|car mat|فرش سيارة',
     '汽车座套|car seat cover|غطاء مقعد السيارة',
     '汽车香薰|车载香薰|car air freshener|معطر سيارة',
-    '轮胎充气泵|tire inflator|air compressor|منفاخ إطارات',
+    '轮胎充气泵|tire inflator|tyre inflator|منفاخ هواء|air compressor|منفاخ إطارات',
   ],
   beauty: [
     '防晒霜|防晒乳|防晒喷雾|sun screen|sunscreen|sunblock|sun cream|واقي شمس|كريم واقي شمس',
@@ -169,11 +187,13 @@ function normalize(text) {
 }
 
 const aliases = new Map()
+const arabicNames = new Map()
 const han = /\p{Script=Han}/u
 let maxWords = 1
 for (const [category, entries] of Object.entries(names)) {
   for (const entry of entries) {
     const [label] = entry.split('|')
+    arabicNames.set(label, entry.split('|').find((v) => /\p{Script=Arabic}/u.test(v)) || label)
     for (const name of entry.split('|')) {
       const value = normalize(name)
       const ref = { label, category }
@@ -244,6 +264,25 @@ function concept(value) {
   return { category: entry.category, label }
 }
 
+// Only return catalog labels. Free text, names and arbitrary tokens must never become a discussion title.
+export function discussionProduct(text) {
+  const clean = normalize(text)
+    .replace(
+      /\b(?:headphones?|earphones?|headset) (?:jack|port|socket|connector)s?\b|منفذ (?:سماعات|سماعه)|耳机(?:孔|插口|接口)/g,
+      ' ',
+    )
+    .replace(/\b(?:smartphone|phone) with (?:a |an )?(?= |$)/g, 'mobile phone ')
+    .trim()
+  if (news.test(clean)) return null
+  const item = concept(clean)
+  if (!item) return null
+  const base = item.label.split(' ')[0]
+  // Never copy prices, order identifiers or arbitrary alphanumeric suffixes from a post.
+  const model =
+    /(?:\biphone|ايفون|苹果)\s*((?:[1-2]\d|[6-9])(?: pro| max| plus| mini){0,2})(?![a-z0-9])/.exec(clean)
+  const suffix = model && ['手机壳', '手机贴膜', '苹果手机', '手机'].includes(base) ? ' ' + model[1] : ''
+  return { category: item.category, label: base + suffix, ar: (arabicNames.get(base) || base) + suffix }
+}
 const dayMs = 86400000
 const skuKey = (id) =>
   String(id ?? '')
@@ -542,7 +581,9 @@ function makeTopic(bucket, index, options) {
     !bucket.current.some((p) => p.row.product)
   const weak = confidence === 'low'
   const loss = product?.profit != null && product.profit <= 0
-  const watch = bucket.news || unclear || weak || noOrders || loss
+  const discussion = bucket.concept && options.discussions?.get(label)
+  const risk = discussion?.verdict === 'risk'
+  const watch = bucket.news || unclear || weak || noOrders || loss || risk
   if (weak) reasons.unshift('weak')
   if (loss) reasons.unshift('loss')
   if (bucket.news) reasons.unshift('news')
@@ -555,7 +596,18 @@ function makeTopic(bucket, index, options) {
   if (bucket.points.length > 1) reasons.push('snapshot')
   const age = Math.min(lead.age, ad?.age ?? Infinity)
   const points = Math.round(score * (1 - (0.25 * age) / options.days))
-  const total = Math.min(watch ? 19 : 100, Math.max(0, points))
+  // Discussion alone can never qualify a product or supply sales, volume, or margin.
+  const eligible =
+    !watch &&
+    bucket.current.some(
+      (p) =>
+        ['noon_search', 'noon_ads', 'demo'].includes(p.row.source) &&
+        (p.row.volume > 0 || p.row.rank > 0 || p.row.orders > 0),
+    )
+  const bonus = eligible && discussion?.verdict === 'interest' ? Math.min(6, discussion.buy) : 0
+  if (risk) reasons.unshift('discussionRisk')
+  if (bonus) reasons.unshift('discussionBuy')
+  const total = Math.min(watch ? 19 : 100, Math.max(0, points + bonus))
   if (total < options.minScore) return
   const bySource = new Map()
   for (const point of bucket.current) {
@@ -564,6 +616,7 @@ function makeTopic(bucket, index, options) {
   const priority = [lead, ad, companion, ...bySource.values(), ...bucket.points].filter(Boolean)
   return {
     id: options.country + ':' + bucket.key,
+    ...(discussion ? { discussion, discussionBonus: bonus } : {}),
     term,
     label,
     category,
@@ -584,6 +637,7 @@ function makeTopic(bucket, index, options) {
 export function analyzeInsights(rows, products, options = {}) {
   const settings = {
     country: options.country ?? 'SA',
+    discussions: options.discussions,
     demo: options.demo === true,
     days: Math.min(365, Math.max(1, options.days ?? 30)),
     at: options.at ?? Date.now(),

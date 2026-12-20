@@ -1,11 +1,25 @@
+import { noonOAuthConfig } from './noon-oauth-config.mjs'
+import { metaConfig } from './meta-graph.mjs'
 import { marketConfig } from './market-live.mjs'
 import { providers } from './ai-model.mjs'
 import { loadBindings } from './noon-api.mjs'
 import fs from 'node:fs'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 export const root = fileURLToPath(new URL('../', import.meta.url))
 export const directory = process.env.MARSA_DATA || path.join(root, 'data')
+// Chromium derives the public ID of an unpacked extension from its absolute path.
+// Only this install's dist/ can share the standalone loopback workspace.
+export function unpackedId(dir = path.resolve(root, 'dist')) {
+  const win = process.platform === 'win32'
+  const key = win ? dir.replace(/^[a-z]:/, (s) => s.toUpperCase()) : dir
+  return createHash('sha256')
+    .update(key, win ? 'utf16le' : 'utf8')
+    .digest('hex')
+    .slice(0, 32)
+    .replace(/./g, (c) => String.fromCharCode(97 + parseInt(c, 16)))
+}
 export function readConfig(
   file = process.env.MARSA_CONFIG || path.join(root, 'config.local.json'),
   { isolated = false } = {},
@@ -38,6 +52,13 @@ export function readConfig(
     cfg.publicOrigin = origin.origin
     cfg.signup = process.env.MARSA_SIGNUP_CODE
   }
+  if (
+    !isolated &&
+    !cfg.publicOrigin &&
+    (input.localWorkspace === true || (input.localWorkspace == null && !fs.existsSync(file)))
+  ) {
+    cfg.localExtension = unpackedId()
+  }
   for (const name of ['warehouse', 'hot', 'supply', 'exchange', 'erp', 'noon']) {
     const obj = input[name]
     if (!obj?.url) continue
@@ -54,7 +75,10 @@ export function readConfig(
     if (obj.tokenEnv && !token) throw Error('Missing secret for ' + name)
     cfg[name] = { url: u.href, token }
   }
+  cfg.noonOAuth = noonOAuthConfig(input.noonOAuth, isolated)
+  cfg.meta = metaConfig(input.meta, cfg.publicOrigin, isolated)
   cfg.market = marketConfig(input.market, cfg.publicOrigin, isolated)
+  cfg.market.publicSources ??= !isolated && !cfg.sandbox
   cfg.noonAccounts = loadBindings(input.noonAccounts)
   cfg.ai = providers(input.ai, !isolated && !cfg.publicOrigin && input.localAI !== false)
   return cfg

@@ -1,3 +1,4 @@
+import { slots } from './capacity.mjs'
 import { z } from 'zod'
 import { installed, localRunner } from './ai-local.mjs'
 import { fail, strict, now } from './store.mjs'
@@ -57,6 +58,7 @@ export function providers(rows = [], auto = false) {
   return list
 }
 export function modelHub(s, cfg) {
+  const acquire = slots(8, 32, 12000)
   const runtime = localRunner(),
     running = new Set()
   const available = (owner) =>
@@ -84,8 +86,9 @@ export function modelHub(s, cfg) {
     strict(counter.calls < b.maxCalls, 'aQuota')
     running.add(lock)
     const ref = key(b)
-    let signal
+    let signal, release
     try {
+      if (!b.builtin) release = await acquire()
       const target = b.builtin ? await runtime.ready() : b
       const reserved = s.save(owner, 'aiUsage', { ...counter, calls: counter.calls + 1 }, ref)
       const body = {
@@ -169,6 +172,7 @@ export function modelHub(s, cfg) {
       if (e.publicCode) throw e
       fail(signal?.aborted ? 'timeout' : e instanceof SyntaxError ? 'badResponse' : 'offline')
     } finally {
+      release?.()
       running.delete(lock)
     }
   }

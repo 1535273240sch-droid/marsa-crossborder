@@ -5,6 +5,8 @@ import { defaults } from '../src/domain.mjs'
 const derive = promisify(scrypt)
 export const hash = (s) => createHash('sha256').update(s).digest('hex')
 export const now = () => new Date().toISOString()
+// Reserved internal owner label. It can never pass the email validator.
+const deviceLabel = '本机工作区'
 export function fail(code, detail) {
   throw Object.assign(new Error(code), { publicCode: code, detail })
 }
@@ -32,9 +34,28 @@ export function openStore(file) {
   CREATE INDEX IF NOT EXISTS audit_record ON audit(owner,record,seq);
   CREATE TABLE IF NOT EXISTS receipts(owner TEXT NOT NULL REFERENCES users, key TEXT NOT NULL, receipt TEXT NOT NULL, created TEXT NOT NULL, PRIMARY KEY(owner,key));
   PRAGMA user_version=1;`)
-  const run = (sql, ...args) => db.prepare(sql).run(...args)
-  const first = (sql, ...args) => db.prepare(sql).get(...args)
-  const rows = (sql, ...args) => db.prepare(sql).all(...args)
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS owner_created ON records(owner,kind,created);
+    CREATE INDEX IF NOT EXISTS recent_audit ON audit(owner,seq);
+    CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+    CREATE INDEX IF NOT EXISTS interrupted_tasks ON records(kind,json_extract(content,'$.status')) WHERE kind IN ('job','shipment');
+    PRAGMA cache_size=-16384;
+    PRAGMA journal_size_limit=67108864;
+    PRAGMA optimize=0x10002;`)
+  // Bounded per connection. Cache prepared SQL only, never results or bindings.
+  const statements = new Map()
+  function prepare(sql) {
+    let stmt = statements.get(sql)
+    if (!stmt) {
+      stmt = db.prepare(sql)
+      if (statements.size >= 256) statements.delete(statements.keys().next().value)
+      statements.set(sql, stmt)
+    }
+    return stmt
+  }
+  const run = (sql, ...args) => prepare(sql).run(...args)
+  const first = (sql, ...args) => prepare(sql).get(...args)
+  const rows = (sql, ...args) => prepare(sql).all(...args)
   function transaction(fn) {
     db.exec('BEGIN IMMEDIATE')
     try {
@@ -113,7 +134,56 @@ export function openStore(file) {
   }
   function user(id) {
     const u = first('SELECT id,email,prefs,created FROM users WHERE id=?', id)
-    return { ...u, prefs: { ...defaults, ...JSON.parse(u.prefs) } }
+    return {
+      ...u,
+      ...(u.email === deviceLabel ? { local: true } : {}),
+      prefs: { ...defaults, ...JSON.parse(u.prefs) },
+    }
+  }
+  function localWorkspace(lang, previous) {
+    return transaction(() => {
+      let owner = first(
+        'SELECT id FROM users WHERE email=? AND pass=? AND recovery=?',
+        deviceLabel,
+        '',
+        '',
+      )?.id
+      if (!owner) {
+        owner = randomUUID()
+        run(
+          'INSERT INTO users VALUES(?,?,?,?,?,?)',
+          owner,
+          deviceLabel,
+          '',
+          '',
+          JSON.stringify({ ...defaults, lang: lang === 'ar' ? 'ar' : 'zh' }),
+          now(),
+        )
+        audit(owner, '', 'localWorkspace')
+      }
+      if (
+        typeof previous === 'string' &&
+        previous.length === 64 &&
+        first(
+          'SELECT 1 FROM sessions WHERE token=? AND owner=? AND expires>?',
+          hash(previous),
+          owner,
+          Date.now() + 60000,
+        )
+      ) {
+        return { local: true, token: previous }
+      }
+      return { local: true, token: issueSession(owner) }
+    })
+  }
+  function issueSession(owner) {
+    const token = randomBytes(32).toString('hex')
+    run('DELETE FROM sessions WHERE expires<=?', Date.now())
+    run('INSERT INTO sessions VALUES(?,?,?)', hash(token), owner, Date.now() + 12 * 3600000)
+    return token
+  }
+  function isLocal(owner) {
+    return !!first('SELECT 1 FROM users WHERE id=? AND email=?', owner, deviceLabel)
   }
   const failures = new Map()
   async function auth(mode, { email, password: input, recovery, lang }) {
@@ -178,9 +248,7 @@ export function openStore(file) {
         fail('invalidLogin')
     }
     failures.delete(email)
-    const token = randomBytes(32).toString('hex')
-    run('DELETE FROM sessions WHERE expires<=?', Date.now())
-    run('INSERT INTO sessions VALUES(?,?,?)', hash(token), owner, Date.now() + 12 * 3600000)
+    const token = issueSession(owner)
     audit(owner, '', mode)
     return { token, recoveryCode }
   }
@@ -206,6 +274,8 @@ export function openStore(file) {
     putMedia,
     media,
     user,
+    localWorkspace,
+    isLocal,
     auth,
     authenticate,
   }

@@ -98,7 +98,7 @@ function Grid({ ctx, cols, rows, name, action, searchable = false, exportable = 
   const n = Math.ceil(filtered.length / 30),
     current = Math.max(0, Math.min(n - 1, page))
   const button = () =>
-    outputCsv((book.demo ? 'TEST-' : '') + shop.code + '-' + name, [
+    outputCsv((book.demo ? 'TEST-' : book.official ? 'NOON-' : 'FILE-') + shop.code + '-' + name, [
       cols,
       ...filtered.map((row) =>
         cols.map((k, i) => (changes.has(k) && row[i] != null ? (row[i] / 100).toFixed(2) : row[i])),
@@ -484,26 +484,30 @@ function Review({ ctx, row, close }) {
             {ctx.date(n.at)} · {n.category && m(n.category)} {n.text}
           </small>
         ))}
-        <p>{m('noteHint')}</p>
-        <Input label={m('memo')} value={note} onChange={set} maxLength={240} />
-        <Button disabled={busy || note.trim().length < 2} onClick={() => submit('note')}>
-          {m('note')}
-        </Button>
-        {!!raw?.parts?.other && (
+        {!book.official && (
           <>
-            <Select
-              label={m('category')}
-              value={category}
-              onChange={classify}
-              items={values(feeTypes, m)}
-            />
-            <Button
-              variant="primary"
-              disabled={busy || note.trim().length < 2}
-              onClick={() => submit('label')}
-            >
-              {m('classify')}
+            <p>{m('noteHint')}</p>
+            <Input label={m('memo')} value={note} onChange={set} maxLength={240} />
+            <Button disabled={busy || note.trim().length < 2} onClick={() => submit('note')}>
+              {m('note')}
             </Button>
+            {!!raw?.parts?.other && (
+              <>
+                <Select
+                  label={m('category')}
+                  value={category}
+                  onChange={classify}
+                  items={values(feeTypes, m)}
+                />
+                <Button
+                  variant="primary"
+                  disabled={busy || note.trim().length < 2}
+                  onClick={() => submit('label')}
+                >
+                  {m('classify')}
+                </Button>
+              </>
+            )}
           </>
         )}
       </div>
@@ -1287,7 +1291,7 @@ function Jobs({ ctx }) {
           <h2>{m('jobs')}</h2>
           {!!book.reports.length && <Tag>{m(book.paused ? 'muted' : 'active')}</Tag>}
         </div>
-        <p>{m('apiHint')}</p>
+        <p>{m(book.official ? 'oauthHint' : 'apiHint')}</p>
         <details className="m-mapping">
           <summary>{m('binding')}</summary>
           <pre dir="ltr" style={{ whiteSpace: 'pre-wrap' }}>
@@ -1323,7 +1327,7 @@ function Jobs({ ctx }) {
           <p className="m-callout">{m('noReports')}</p>
         ) : (
           <>
-            <small>{m('syncHint')}</small>
+            {!book.official && <small>{m('syncHint')}</small>}
             <div className="row wrap">
               <Button disabled={busy} onClick={() => run('pause', { paused: !book.paused })}>
                 {m(book.paused ? 'resume' : 'pause')}
@@ -1400,13 +1404,16 @@ function Jobs({ ctx }) {
             x.ref,
             x.from,
             x.to,
-            x.status,
+            x.error ? ctx.t(x.error) : x.imported != null ? m('importedRows') + ' ' + x.imported : x.status,
             ctx.date(x.checked || x.at),
             x,
           ])}
           action={(x) => (
             <div className="row">
-              <Button disabled={busy} onClick={() => run('status', { job: x.id })}>
+              <Button
+                disabled={busy || (book.official && x.complete)}
+                onClick={() => run('status', { job: x.id })}
+              >
                 {m('refresh')}
               </Button>
               {book.download?.job === x.id && (
@@ -1421,7 +1428,7 @@ function Jobs({ ctx }) {
     </>
   )
 }
-function Workspace({ shop, m, demo }) {
+function Workspace({ shop, m, demo, official }) {
   const { t, num, money, date } = useApp()
   const [book, load] = useState(null),
     [tab, choose] = useState('dashboard'),
@@ -1442,6 +1449,7 @@ function Workspace({ shop, m, demo }) {
         shop: shop.id,
         scope: shop.noon.rev,
         demo,
+        official,
         op,
         rev: book?.rev,
         confirm: true,
@@ -1497,7 +1505,7 @@ function Workspace({ shop, m, demo }) {
     <>
       <div className="row wrap n-links">
         {tabs
-          .filter((k) => !demo || k !== 'jobs')
+          .filter((k) => (!demo || k !== 'jobs') && (!official || k !== 'files'))
           .map((k) => (
             <Button
               key={k}
@@ -1517,6 +1525,12 @@ function Workspace({ shop, m, demo }) {
         </Button>
       </div>
       {error && <Notice error>{error}</Notice>}
+      {official && (
+        <p className="m-callout">
+          {shop.noonFixture ? 'TEST · ' : ''}
+          {m('oauthHint')} {!book?.catalogEnabled && m('oauthOffline')}
+        </p>
+      )}
       {demo && (
         <div className="m-test">
           <ShieldCheck size={16} />
@@ -1528,8 +1542,12 @@ function Workspace({ shop, m, demo }) {
           <Body ctx={ctx} />
         ) : empty ? (
           <section className="panel">
-            <Empty icon={WalletCards} title={m('start')} text={m('startHint')}>
-              {demo ? (
+            <Empty icon={WalletCards} title={m('start')} text={m(official ? 'oauthHint' : 'startHint')}>
+              {official ? (
+                <Button variant="primary" onClick={() => choose('jobs')}>
+                  {m('jobs')}
+                </Button>
+              ) : demo ? (
                 <Button variant="primary" busy={busy} onClick={() => run('seed')}>
                   {m('seed')}
                 </Button>
@@ -1583,10 +1601,11 @@ function Workspace({ shop, m, demo }) {
 export default function Finance() {
   const { state, t, go } = useApp()
   const [id, pick] = useState(''),
-    [mode, change] = useState('live')
+    [choice, change] = useState('')
   const m = (k) => (codes.includes(k) ? k : t('m_' + k))
   const shops = state.shops.filter((x) => x.platform === 'Noon' && x.noon)
-  const shop = shops.find((x) => x.id === id) || shops[0]
+  const shop = shops.find((x) => x.id === id) || shops.find((x) => x.noonLinked) || shops[0]
+  const mode = choice || (shop?.noonLinked ? 'official' : 'live')
   return (
     <Page
       title={m('title')}
@@ -1605,12 +1624,15 @@ export default function Finance() {
                 label={t('nShop')}
                 value={shop.id}
                 items={shops.map((x) => [x.id, x.name + ' · ' + x.code])}
-                onChange={pick}
+                onChange={(v) => {
+                  pick(v)
+                  change('')
+                }}
               />
               <Select
                 label={m('book')}
                 value={mode}
-                items={values(['live', 'demo'], m)}
+                items={values(['live', 'demo', 'official'], m)}
                 onChange={change}
               />
               <div>
@@ -1632,6 +1654,7 @@ export default function Finance() {
               shop={shop}
               m={m}
               demo={mode === 'demo'}
+              official={mode === 'official'}
             />
           </>
         )}
