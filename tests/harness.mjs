@@ -9,13 +9,13 @@ export async function harness(run, fixture = {}, { device = false, offline = fal
   fs.mkdirSync(shots, { recursive: true })
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'marsa-browser-'))
   const source = fs.realpathSync(process.env.MARSA_DIST || 'dist')
-  const extension = device ? path.join(fs.realpathSync(temp), 'dist') : source
+  const extension = path.join(fs.realpathSync(temp), 'dist')
   const testBrowser = path.resolve('.scratch/chrome-158.0.8127.109/chrome-win64/chrome.exe')
   const executablePath =
     process.env.CHROME_FOR_TESTING || (fs.existsSync(testBrowser) ? testBrowser : undefined)
   const app = await start({
     webRoot: source,
-    ...(device ? { port: 0 } : {}),
+    port: 0,
     dir: path.join(temp, 'data'),
     schedule: false,
     config: {
@@ -27,14 +27,12 @@ export async function harness(run, fixture = {}, { device = false, offline = fal
   const errors = []
   let ctx, page
   try {
-    if (device) {
-      // Run against an isolated temporary database. Never contact the installed desktop service.
-      fs.cpSync(source, extension, { recursive: true })
-      for (const filename of ['manifest.json', 'app.js', 'worker.js']) {
-        const file = path.join(extension, filename)
-        const code = fs.readFileSync(file, 'utf8').replaceAll('http://127.0.0.1:47821', app.base)
-        fs.writeFileSync(file, code)
-      }
+    // Every scenario gets its own port, extension path and database. Never contact the installed service.
+    fs.cpSync(source, extension, { recursive: true })
+    for (const filename of ['manifest.json', 'app.js', 'worker.js']) {
+      const file = path.join(extension, filename)
+      const code = fs.readFileSync(file, 'utf8').replaceAll('http://127.0.0.1:47821', app.base)
+      fs.writeFileSync(file, code)
     }
     ctx = await chromium.launchPersistentContext(path.join(temp, 'profile'), {
       executablePath,

@@ -1,4 +1,5 @@
 import PublicMarket from './PublicMarket.jsx'
+import Selection, { SelectionDigest, SelectionOverview } from './Selection.jsx'
 import DiscussionPanel, { DiscussionEvidence, DiscussionDigest } from './DiscussionPanel.jsx'
 import { MessagesSquare } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -58,7 +59,14 @@ const defaults = {
   query: '',
   white: false,
 }
-const tabs = { rank: ListOrdered, topics: Search, social: MessagesSquare, sources: Database, inbox: Inbox }
+const tabs = {
+  selection: Radar,
+  rank: ListOrdered,
+  topics: Search,
+  social: MessagesSquare,
+  sources: Database,
+  inbox: Inbox,
+}
 const templates = {
   noon_ads: [
     'Campaign Name',
@@ -293,13 +301,29 @@ function Groups({ c, groups }) {
 function Product({ c, topic: x }) {
   const { i, t, state, go, money, currency, country, demo } = c
   const p = x.product
+  const [record, setRecord] = useState()
+  useEffect(() => {
+    if (!p) return
+    let active = true
+    api('detail', { kind: 'product', id: p.id }).then(
+      (value) => {
+        if (active) setRecord(value)
+      },
+      () => {
+        if (active) setRecord(null)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [p?.id, p?.sourceTime])
   if (!p)
     return x.status === 'watch' ? null : (
       <Notice>
         {i('opportunity')} · {c.reason('sourcing')}
       </Notice>
     )
-  const item = state.products.find(
+  const item = (record ? [record] : []).find(
     (v) =>
       v.id === p.id &&
       !!v.sample === demo &&
@@ -348,7 +372,7 @@ function Product({ c, topic: x }) {
           </Button>
         </div>
       ) : (
-        <small>{i('expired')}</small>
+        <small>{record === undefined ? t('a_busy') : i('expired')}</small>
       )}
     </div>
   )
@@ -894,7 +918,9 @@ function FilterSummary({ c, filters: f }) {
   return (
     <small>
       {[
-        i(f.category === 'all' ? 'allCategories' : f.category),
+        f.categories
+          ? f.categories.map((k) => i(k)).join(' / ')
+          : i(f.category === 'all' ? 'allCategories' : f.category),
         i('days', { n: num(f.days) }),
         i('top', { n: num(f.perCategory) }),
         f.query,
@@ -1258,11 +1284,20 @@ function Schedule({ c }) {
     [hour, setHour] = useState(String(s?.hour ?? 9))
   const [refresh, update] = useState(s?.refresh ?? true)
   const [publicRefresh, updatePublic] = useState(!!s?.publicRefresh)
+  const [expanded, updateExpanded] = useState(!!s?.expanded)
   const [socialRefresh, updateSocial] = useState(!!s?.socialRefresh)
   const [useCurrent, setCurrent] = useState(!s?.filters)
   const model = models.find((m) => m.id === 'local' && m.local)
   const [provider, set] = useState(model ? s?.provider || 'local' : 'rules')
-  const selected = useCurrent ? filters : s?.filters
+  const baseFilters = useCurrent ? filters : s?.filters
+  const [chosen, setChosen] = useState(null)
+  const interest =
+    chosen ??
+    baseFilters?.categories ??
+    (baseFilters?.category && baseFilters.category !== 'all' ? [baseFilters.category] : [])
+  const selected = { ...baseFilters, category: 'all', categories: interest.length ? interest : undefined }
+  const toggle = (key) =>
+    setChosen(insightCategories.filter((k) => (k === key ? !interest.includes(k) : interest.includes(k))))
   const canRefresh = !demo && !!(sources.google || sources.feed || sources.noonDaily)
   return (
     <form
@@ -1274,6 +1309,7 @@ function Schedule({ c }) {
           hour: Number(hour),
           refresh: canRefresh && refresh,
           publicRefresh: !!(!demo && sources.publicSources && publicRefresh),
+          expanded: !!(!demo && sources.publicSources && publicRefresh && expanded),
           socialRefresh: !!(!demo && sources.social && socialRefresh),
           provider,
           filters: selected,
@@ -1349,6 +1385,13 @@ function Schedule({ c }) {
           {i('publicRefresh')}
         </CheckBox>
       )}
+      {!demo && sources.publicSources && publicRefresh && (
+        <CheckBox data-insight="expanded" checked={expanded} disabled={!enabled} onChange={updateExpanded}>
+          {c.lang === 'ar'
+            ? 'تضمين الوسوم العربية وكتالوج العناية في السعودية أو مستلزمات الأطفال في الإمارات'
+            : '同时更新阿语地区标签和本地补充目录（沙特美妆日用、阿联酋母婴）'}
+        </CheckBox>
+      )}
       {!demo && sources.social && (
         <CheckBox
           data-insight="social-refresh"
@@ -1360,10 +1403,49 @@ function Schedule({ c }) {
         </CheckBox>
       )}
       {s?.filters && (
-        <CheckBox data-insight="use-filters" checked={useCurrent} disabled={!enabled} onChange={setCurrent}>
+        <CheckBox
+          data-insight="use-filters"
+          checked={useCurrent}
+          disabled={!enabled}
+          onChange={(v) => {
+            setCurrent(v)
+            setChosen(null)
+          }}
+        >
           {i('useFilters')}
         </CheckBox>
       )}
+      <section className="sl-subscribe">
+        <h3>{c.lang === 'ar' ? 'فئات التقرير اليومي' : '日报关注品类'}</h3>
+        <div className="row wrap" role="group" aria-label={c.lang === 'ar' ? 'الفئات' : '订阅品类'}>
+          <button
+            type="button"
+            data-subscribe="all"
+            aria-pressed={!interest.length}
+            disabled={!enabled}
+            onClick={() => setChosen([])}
+          >
+            {i('allCategories')}
+          </button>
+          {insightCategories.map((k) => (
+            <button
+              type="button"
+              key={k}
+              data-subscribe={k}
+              aria-pressed={interest.includes(k)}
+              disabled={!enabled}
+              onClick={() => toggle(k)}
+            >
+              {i(k)}
+            </button>
+          ))}
+        </div>
+        <small>
+          {c.lang === 'ar'
+            ? 'اختر فئة أو أكثر. حذف آخر اختيار يعيد كل الفئات. لا يؤثر ذلك في شاشة اليوم.'
+            : '可多选，取消最后一项恢复全部品类。只影响定时日报。'}
+        </small>
+      </section>
       <div className="row wrap spread">
         <div>
           <small>{i(useCurrent ? 'useFilters' : 'savedFilters')} · </small>
@@ -1395,7 +1477,9 @@ function Letter({ c, letter: x, first }) {
       </summary>
       {show && (
         <div className="stack compact">
+          {x.filters?.categories && <FilterSummary c={c} filters={x.filters} />}
           <Report c={c} report={x.report} />
+          <SelectionDigest c={c} brief={x.selection} />
           <DiscussionDigest c={c} items={x.discussionItems} />
           <Groups c={c} groups={x.groups} />
           {!!x.watch?.length && (
@@ -1485,7 +1569,7 @@ function Overview({ c }) {
             </button>
           ))}
         </div>
-        {data && (
+        {data && c.tab !== 'selection' && (
           <div className="mi-meta">
             <button type="button" data-insight="source-info" onClick={() => c.choose('sources')}>
               <Database size={14} />{' '}
@@ -1500,7 +1584,8 @@ function Overview({ c }) {
           </div>
         )}
       </div>
-      {data && (
+      {data && c.tab === 'selection' && <SelectionOverview c={c} />}
+      {data && c.tab !== 'selection' && (
         <div className="mi-stats">
           {[
             ['signals', Radar],
@@ -1566,7 +1651,19 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
       setData({ ...r, reportLanguage: lang })
       if (!r.topics.some((x) => x.status === 'watch')) setOnlyWatch(false)
       if (op === 'read' && args.filters) setFilters(args.filters)
-      if (r.publicRead) say(i('publicRead', { ok: num(r.publicRead.ok), total: num(r.publicRead.total) }))
+      if (r.publicRead && !r.publicRead.ok)
+        fail({ code: Object.values(r.openData).find((p) => p.error)?.error || 'insightNetwork' })
+      else if (r.publicRead) {
+        if (tab !== 'selection')
+          say(i('publicRead', { ok: num(r.publicRead.ok), total: num(r.publicRead.total) }))
+      } else if (op === 'planSave') say(t('selectionSaved'))
+      else if (op === 'addQuotes')
+        say(
+          lang === 'ar'
+            ? 'حُفظت عروض الأسعار · ' + num(r.addedQuotes)
+            : '已新增 ' + num(r.addedQuotes) + ' 条报价，请逐项核对规格。',
+        )
+      else if (op === 'planRemove') say(t('selectionRemoved'))
       else if (r.exportPending) say(i('noonPending'))
       else if (r.pushed != null) say(t(r.pushed ? 'a_sent' : 'a_same'))
       else if (r.duplicate) say(i('duplicate'))
@@ -1613,7 +1710,9 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
     if (watch) window.scrollTo(0, 0)
     say('')
     fail(null)
-    if (k === 'inbox' || tab === 'inbox') run('read')
+    if (k === 'selection' || (tab === 'selection' && (filters.category !== 'all' || filters.query)))
+      run('read', { filters: defaults })
+    else if (k === 'inbox' || tab === 'inbox') run('read')
   }
   const unread = data?.inbox.filter((x) => !x.read).length || 0
   const rows = !data
@@ -1623,7 +1722,19 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
       : data.topics.filter((x) => !onlyWatch || x.status === 'watch').map((topic) => ({ topic }))
   const c = {
     ...app,
+    date: (value) =>
+      new Date(value).toLocaleString(lang === 'ar' ? 'ar' : 'zh-CN', {
+        timeZone: country === 'SA' ? 'Asia/Riyadh' : 'Asia/Dubai',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
     viewer,
+    error,
+    busy,
     currentLanguage: data?.reportLanguage === lang,
     reason,
     i,
@@ -1657,7 +1768,7 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
     <section className="page insights" data-insight="workspace" aria-busy={!!busy}>
       <fieldset disabled={!!busy} className="stack">
         <header className="page-head">
-          <h1>{i('title')}</h1>
+          <h1>{i(tab === 'selection' ? 'selection' : 'title')}</h1>
           <div className="row wrap">
             <div className="mi-mode" role="group" aria-label={i('scope')}>
               {['real', 'demo'].map((k) => (
@@ -1666,7 +1777,11 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
                   key={k}
                   data-insight-mode={k}
                   aria-pressed={(k === 'demo') === demo}
-                  onClick={() => setDemo(k === 'demo')}
+                  onClick={() => {
+                    if (tab === 'selection' && k === 'demo') setTab('rank')
+                    else if (k === 'real' && app.state.user.local) setTab('selection')
+                    setDemo(k === 'demo')
+                  }}
                 >
                   {i(k)}
                 </button>
@@ -1674,7 +1789,7 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
             </div>
             {data?.sources?.publicSources && !demo && tab !== 'sources' && (
               <Button data-open="go" icon={Database} onClick={() => choose('sources')}>
-                {i('publicGo')}
+                {tab === 'selection' ? (lang === 'ar' ? 'تفاصيل المصادر' : '来源明细') : i('publicGo')}
               </Button>
             )}
             {data &&
@@ -1687,6 +1802,16 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
                   onClick={() => run('seed')}
                 >
                   {i('seed')}
+                </Button>
+              ) : tab === 'selection' && data.sources.publicSources ? (
+                <Button
+                  data-selection="collect"
+                  variant="primary"
+                  icon={RefreshCw}
+                  disabled={viewer}
+                  onClick={() => run('publicRead', { source: 'all', expanded: true, confirm: true })}
+                >
+                  {lang === 'ar' ? 'جمع وفرز المنتجات' : '一键采集选品'}
                 </Button>
               ) : (
                 <Button
@@ -1738,7 +1863,9 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
           </div>
         )}
         {data &&
-          (tab === 'social' ? (
+          (tab === 'selection' ? (
+            <Selection c={c} report={<Report c={c} report={c.currentLanguage ? c.data.report : null} />} />
+          ) : tab === 'social' ? (
             <DiscussionPanel c={c} />
           ) : tab === 'sources' ? (
             <Sources c={c} />
@@ -1753,9 +1880,12 @@ function Board({ country, market, demo, setDemo, tab, setTab }) {
   )
 }
 export default function Insights() {
+  const { state } = useApp()
   const params = new URLSearchParams(location.search)
   const [country, market] = useState(params.get('market') === 'AE' ? 'AE' : 'SA')
   const [demo, setDemo] = useState(params.get('mode') === 'demo')
-  const [tab, setTab] = useState(params.get('inbox') === '1' ? 'inbox' : 'rank')
+  const [tab, setTab] = useState(
+    params.get('inbox') === '1' ? 'inbox' : state.user.local && !demo ? 'selection' : 'rank',
+  )
   return <Board key={country + demo} {...{ country, market, demo, setDemo, tab, setTab }} />
 }

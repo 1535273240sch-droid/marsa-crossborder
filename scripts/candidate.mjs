@@ -16,14 +16,15 @@ assert.match(repo, /^[\w.-]+\/[\w.-]+$/)
 const build = process.env.GITHUB_RUN_ID
 if (build) assert.match(build, /^\d+$/)
 const url = 'https://github.com/' + repo
-const sumfile = 'release/v' + version + '/SHA256SUMS.txt'
+const release = path.resolve(process.env.MARSA_RELEASE_DIR || 'release')
+const sumfile = path.join(release, 'v' + version, 'SHA256SUMS.txt')
 const hashes = fs.readFileSync(sumfile, 'utf8').trim().split(/\r?\n/)
 const kinds = ['Windows-x64', 'Extension', 'Source', 'QA', 'Cloud']
 assert.equal(hashes.length, kinds.length)
 const files = []
 for (const kind of kinds) {
   const name = 'Marsa-' + kind + '-' + version + '.zip'
-  const src = path.join('release', name)
+  const src = path.join(release, name)
   assert.ok(fs.lstatSync(src).isFile())
   const bytes = fs.statSync(src).size
   assert.ok(bytes > 0)
@@ -35,6 +36,7 @@ for (const kind of kinds) {
 }
 const docFiles = [
   'releases/v' + version + '.md',
+  '选品交付与验收3.5.md',
   '部署与验收3.4.md',
   '开发交接.md',
   '接口联调矩阵.md',
@@ -56,8 +58,8 @@ const info = {
   merchantAcceptance: 'pending',
   files,
 }
-const dir = fs.mkdtempSync('release/candidate-')
-for (const { name } of files) fs.copyFileSync(path.join('release', name), path.join(dir, name))
+const dir = fs.mkdtempSync(path.join(release, 'candidate-'))
+for (const { name } of files) fs.copyFileSync(path.join(release, name), path.join(dir, name))
 fs.copyFileSync(sumfile, path.join(dir, 'SHA256SUMS.txt'))
 fs.writeFileSync(path.join(dir, 'BUILD.json'), JSON.stringify(info, null, 2) + '\n')
 const heading = '# 泊岸 MARSA v' + version + ' 候选构建'
@@ -68,13 +70,17 @@ const guide = [
   '',
   '1. Windows x64 用户完整解压 ' +
     files[0].name +
-    '，先看 docs 目录，双击「启动泊岸.cmd」，在 Chrome 或 Edge 加载 dist 文件夹。',
-  '2. 单独扩展包 ' + files[1].name + ' 仍需同版服务。不要直接把最外层压缩包拖进浏览器。',
+    '，先在 Chrome 或 Edge 的扩展管理页启用开发者模式，加载该目录中的 dist，再双击同目录下的「启动泊岸.cmd」。无需注册或登录泊岸。',
+  '2. 进入「今日选品」，先选市场，再点「一键采集选品」。单独的 ' +
+    files[1].name +
+    ' 需要配套服务，Windows 用户只需第一包，不要重复加载。',
   '3. 二次开发请取 ' + files[2].name + ' 或克隆候选分支。按 docs/开发交接.md 安装依赖和回归。',
   '4. ' +
     files[3].name +
     ' 收录验收记录和测试截图。历史记录含本机实测，当前 CI 的步骤及输出请以本次 Actions 日志为准。',
-  '5. ' + files[4].name + ' 用于云端自托管，先阅读 docs/部署与验收3.4.md。',
+  '5. ' +
+    files[4].name +
+    ' 用于团队云端自托管，先阅读 docs/选品交付与验收3.5.md 和 docs/部署与验收3.4.md。本机免登录工作区不能对公网开放。',
   '6. SHA256SUMS.txt 对应以上五个内部压缩包。不要转发已运行的目录、授权文件、用户数据库或真实业务截图。',
   '',
   '## 版本与资料',

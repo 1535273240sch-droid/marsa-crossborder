@@ -50,12 +50,24 @@ export default function PublicMarket({ c }) {
   const shop = country === 'AE' ? 'Ambly Trading' : 'UBlue'
   const cards = [
     ['trends', 'Google Trends', m('国家热搜', 'رائج في البلد')],
-    ['posts', 'Mastodon', '#' + city.toLowerCase() + (country === 'AE' ? ' · #uae' : ' · #saudiarabia')],
+    [
+      'posts',
+      'Mastodon',
+      d.posts?.tags?.map((tag) => '#' + tag).join(' · ') ||
+        '#' + city.toLowerCase() + (country === 'AE' ? ' · #uae' : ' · #saudiarabia'),
+    ],
     ['forum', 'Hacker News', city + (country === 'AE' ? ' · UAE' : ' · Saudi Arabia')],
     ['offers', shop, m('当年最新上架', 'الأحدث لهذا العام')],
     ...(country === 'AE' ? [['as2', 'AS2', m('当年最新上架', 'الأحدث لهذا العام')]] : []),
+    ...(d.adwa ? [['adwa', 'Adwa Trading', m('美妆与日用', 'العناية والتجميل')]] : []),
+    ...(d.kidilo ? [['kidilo', 'Kidilo', m('母婴用品', 'مستلزمات الأطفال')]] : []),
   ].filter((x) => x[0] !== 'trends' || sources.google || d.trends)
-  const collect = (source) => run('publicRead', { source, confirm: true })
+  const collect = (source) =>
+    run('publicRead', {
+      source,
+      confirm: true,
+      expanded: !!(d.adwa || d.kidilo),
+    })
   const stamp = c.data.discussions.end
   const exportEvidence = (parts, world = false, table = false) => {
     const detail = [
@@ -80,7 +92,6 @@ export default function PublicMarket({ c }) {
             'التوفر',
             'اسم المنتج',
             'الرابط',
-            'ترتيب الأحدث',
           ]
         : [
             '范围',
@@ -155,7 +166,7 @@ export default function PublicMarket({ c }) {
     (g) => (selected === 'all' || selected === g.category) && (filter === 'all' || g.action === filter),
   )
   const offers = c.data.listings || []
-  const catalog = [d.offers, d.as2].some(fresh)
+  const catalog = [d.offers, d.as2, d.adwa, d.kidilo].some(fresh)
   const recent = Object.values(d).filter(fresh)
   const count = (k) => groups.reduce((n, g) => n + g[k], 0)
   const titles = (g) => [...new Set(g.sources.map((k) => d[k].name))].join(' / ')

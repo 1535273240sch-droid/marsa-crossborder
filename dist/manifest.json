@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "泊岸 MARSA · 本机免登录版",
   "description": "打开 NOON 店铺首页后，自动只读同步商品、订单、FBN 库存、交接、客户退货和结算单的可见列表至本机。支持暂停，无需插件账号。",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "optional_permissions": [
     "notifications"
   ],
@@ -73,5 +73,5 @@
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:47821; img-src 'self' data: blob: https: http://127.0.0.1:47821/examples/; base-uri 'none'"
   },
-  "version_name": "3.4.1 · 本机免登录候选版"
+  "version_name": "3.5.0 · 本机免登录候选版"
 }

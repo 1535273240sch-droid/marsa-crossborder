@@ -22,7 +22,7 @@ const textOf = (el) =>
   all(el, 't')
     .map((x) => x.textContent)
     .join('')
-export function sheets(bytes, finance = false) {
+export function sheets(bytes, finance = false, { plainNumbers = false } = {}) {
   let size = 0,
     count = 0
   const entries = unzipSync(bytes, {
@@ -40,6 +40,14 @@ export function sheets(bytes, finance = false) {
   const shared = entries['xl/sharedStrings.xml']
     ? all(xml(entries['xl/sharedStrings.xml']), 'si').map(textOf)
     : []
+  // Excel stores 10% as 0.1, while price templates use percentage points.
+  // Only accept plain decimal formats in this workflow. Existing store reports keep their own conventions.
+  let formats = [0]
+  if (plainNumbers && entries['xl/styles.xml']) {
+    const styles = xml(entries['xl/styles.xml'])
+    const xfs = all(styles, 'cellXfs')[0]
+    if (xfs) formats = all(xfs, 'xf').map((x) => Number(x.getAttribute('numFmtId') || 0))
+  }
   const rel = all(xml(entries['xl/_rels/workbook.xml.rels']), 'Relationship')
   const workbook = xml(entries['xl/workbook.xml'])
   if (
@@ -67,6 +75,13 @@ export function sheets(bytes, finance = false) {
           if (finance && (all(cell, 'f').length || cell.getAttribute('t') === 'e')) error('nBook')
           const type = cell.getAttribute('t'),
             value = all(cell, 'v')[0]?.textContent || ''
+          if (
+            plainNumbers &&
+            value &&
+            (!type || type === 'n') &&
+            ![0, 1, 2, 3, 4, 49].includes(formats[Number(cell.getAttribute('s') || 0)])
+          )
+            error('nBook')
           const v = type === 's' ? shared[+value] : type === 'inlineStr' ? textOf(cell) : value
           if (v || all(cell, 'f').length) {
             if (i >= 420) error()

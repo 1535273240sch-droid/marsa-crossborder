@@ -24,6 +24,7 @@ try {
       assert.ok(files['app.js'] && files['worker.js'] && !files['server/index.mjs'])
       assert.ok(files['noon-watch.js'] && files['noon-module.js'])
       const manifest = JSON.parse(Buffer.from(files['manifest.json']))
+      assert.match(manifest.name, /免登录/)
       assert.deepEqual(
         manifest.content_scripts?.flatMap((x) => x.matches),
         [
@@ -123,6 +124,10 @@ try {
   assert.equal(local, true)
   const call = (action, data) => request(action, data, token)
   assert.equal((await call('me')).local, true)
+  const version = JSON.parse(fs.readFileSync('package.json')).version
+  assert.equal((await fetch(url + '/health')).headers.get('x-marsa-version'), version)
+  assert.equal((await call('state', { mode: 'workbench' })).cfg.version, version)
+  assert.equal((await fetch(url + '/?market=AE')).status, 200)
   await assert.rejects(request('login', {}), { code: 'forbidden' })
   console.log('PASS packaged local workspace, no signup or password')
   assert.equal((await call('noonConnect', { op: 'status' })).status, 'disabled')
@@ -261,6 +266,39 @@ try {
   assert.deepEqual(publicSnapshot.openGroups, [])
   assert.deepEqual(practice.listings, [])
   console.log('PASS packed V3.4 public market, price table and practice separation')
+  const choice = practice.selection.rows.find((row) => row.orderEvidence && row.decision === 'cost')
+  assert.ok(choice)
+  const plan = {
+    stage: 'quote',
+    spec: 'QA',
+    confirmed: false,
+    price: 115,
+    purchase: 40,
+    fx: 0.5,
+    freight: 8.5,
+    other: 5,
+    fee: 10,
+    vat: 15,
+    target: 20,
+  }
+  const quote = { key: choice.key, version: choice.version, plan }
+  const saved = await market('addQuotes', { confirm: true, quotes: [quote] })
+  assert.equal(saved.addedQuotes, 1)
+  const before = saved.selection.rows.find((x) => x.key === choice.key)
+  assert.equal(before.decision, 'check')
+  assert.equal(before.calc.ceiling, 104)
+  assert.equal(before.calc.profit, 55)
+  const checked = await market('planSave', {
+    confirm: true,
+    key: choice.key,
+    version: before.version,
+    plan: { ...plan, confirmed: true },
+  })
+  assert.equal(checked.selection.rows.find((x) => x.key === choice.key).decision, 'trial')
+  assert.equal((await market('read', { demo: false })).selection.rows.length, 0)
+  console.log(
+    'PASS packed V3.5 quote, confirmation, profit and ceiling, no transfer into the real workspace',
+  )
   assert.ok((await market('analyze')).report.summary)
   assert.equal((await market('push')).pushed, true)
   assert.equal((await market('push')).pushed, false)

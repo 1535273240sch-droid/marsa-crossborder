@@ -98,8 +98,25 @@ const names = {
     '直发器|hair straightener|مكواة شعر',
     '洗发水|shampoo|شامبو',
     '剃须刀|shaver|razor|ماكينة حلاقة',
+    '散粉|定妆散粉|loose powder|بودرة سائبة|بودرة تثبيت',
+    '眉笔|eyebrow pencil|brow pencil|قلم حواجب|قلم محدد الحواجب',
+    '唇彩|唇蜜|lip gloss|ملمع شفايف|ملمع شفاه|ملمع الشفاة',
+    '唇线笔|lip liner|محدد شفاه|قلم تحديد الشفاه',
+    '牙膏|toothpaste|معجون أسنان',
+    '美妆蛋|粉扑|beauty sponge|makeup sponge|اسفنج بيوتي|اسفنجة مكياج',
+    '指甲油|nail polish|طلاء أظافر|مناكير',
+    '爽肤水|facial toner|face toner|تونر',
+    '身体乳|body lotion|لوشن للجسم|لوشن لإشراقة الجسم',
+    '眼线笔|eyeliner|قلم كحل|ختم كحل|آيلاينر',
   ],
   baby: [
+    '婴儿护理套装|baby grooming set|طقم عناية بالطفل',
+    '婴儿梳|baby brush|فرشاة اطفال',
+    '婴儿袜|baby socks|جوارب أطفال',
+    '婴儿洗浴套装|baby bath set|طقم استحمام الطفل',
+    '婴儿餐椅|baby feeding chair|baby high chair|كرسي طعام للاطفال',
+    '婴儿学步车|baby walker|مشاية أطفال',
+    '婴儿出行套装|travel system stroller|travel system pram|stroller travel system|نظام سفر للطفل',
     '婴儿推车|婴儿车|儿童推车|baby stroller|stroller|pram|عربة أطفال|عربة طفل|عربية أطفال',
     '纸尿裤|尿不湿|diaper|حفاضات',
     '奶瓶|baby bottle|رضاعة أطفال',
@@ -543,6 +560,16 @@ function measure(bucket) {
   const values = {
     volume,
     unit,
+    searchSource: search?.row.source ?? null,
+    metricSource: metrics?.source ?? null,
+    metricFrom: metrics?.from ?? null,
+    searchFrom: search?.row.from ?? null,
+    searchTo: search?.row.to ?? null,
+    searchDate: search?.row.observedAt ?? null,
+    metricTo: metrics?.to ?? null,
+    metricDate: metrics?.observedAt ?? null,
+    metricTerm: metrics?.term ?? null,
+    metricSku: metrics?.sku ?? null,
     rank,
     range,
     growth,
@@ -654,7 +681,7 @@ export function analyzeInsights(rows, products, options = {}) {
   let signals = 0
   for (const bucket of collect(rows, settings).values()) {
     const topic = makeTopic(bucket, index, settings)
-    if (topic) {
+    if (topic && (!options.categories || options.categories.includes(topic.category))) {
       topics.push(topic)
       signals += topic.signalCount
     }

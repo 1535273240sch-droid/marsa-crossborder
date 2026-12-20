@@ -1,9 +1,9 @@
 name: MARSA Windows checks
 on:
   push:
-    branches: [codex/noon-v2.5-rc, codex/v2.6-performance, codex/v2.7-noon-connect, codex/v2.8-social-demand]
+    branches: [codex/noon-v2.5-rc, codex/v2.6-performance, codex/v2.7-noon-connect, codex/v2.8-social-demand, codex/v3.5-selection]
   pull_request:
-    branches: [main, codex/noon-v2.5-rc]
+    branches: [main, codex/noon-v2.5-rc, codex/v3.5-selection]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,12 +27,15 @@ jobs:
       - run: npm test
       - run: npm run test:cloud
       - run: npm run e2e
+      - run: npm run test:burst
+      - run: npm run test:selection:performance
+      - name: Package the no-account desktop and extension
+        run: npm run pack:local
+      - run: npm run e2e:selection
       - run: node --no-warnings tests/device-browser.mjs
       - run: node --no-warnings tests/noon-auto-browser.mjs
       - run: node --no-warnings tests/noon-six-browser.mjs
-      - run: npm run test:burst
-      - run: npm run pack
-      - run: node --no-warnings scripts/check-package.mjs
+      - run: node --no-warnings scripts/check-package.mjs --isolated
       - run: node scripts/source.mjs
       - run: node --no-warnings scripts/cloud-release.mjs
       - run: node scripts/release-evidence.mjs

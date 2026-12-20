@@ -49,9 +49,10 @@ await build({
   minify: true,
   legalComments: 'eof',
   define: {
+    __MARSA_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version),
     __MARSA_ORIGIN__: JSON.stringify(cloud),
     __MARSA_PERSONAL__: JSON.stringify(personal),
     'process.env.NODE_ENV': '"production"',
   },
 })
-console.log('MARSA · MV3 extension built in dist/')
+console.log('MARSA · MV3 ' + (personal ? 'personal' : cloud ? 'hosted' : 'desktop') + ' build complete')

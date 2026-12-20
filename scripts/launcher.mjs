@@ -1,7 +1,7 @@
 import { start } from '../server/http.mjs'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
-import { directory } from '../server/config.mjs'
+import { directory, appVersion, unpackedId } from '../server/config.mjs'
 import { listenForStop } from './lifecycle.mjs'
 const url = 'http://127.0.0.1:47821/'
 const open = () => {
@@ -18,7 +18,7 @@ const open = () => {
 }
 try {
   const app = await start()
-  console.log('\n  泊岸 MARSA  ·  本地服务已就绪\n')
+  console.log('\n  泊岸 MARSA ' + appVersion + '  ·  本地服务已就绪\n')
   console.log('  工作台   ' + url)
   console.log('  插件目录 ' + path.resolve('dist'))
   console.log('  数据目录 ' + directory)
@@ -31,6 +31,20 @@ try {
     try {
       const response = await fetch(url + 'health', { signal: AbortSignal.timeout(2500), redirect: 'error' })
       if (response.ok && (await response.text()) === 'Marsa/2') {
+        if (
+          response.headers.get('x-marsa-version') !== appVersion ||
+          response.headers.get('x-marsa-install') !== unpackedId()
+        ) {
+          console.error(
+            '检测到其他版本或其他目录的泊岸服务。请先在旧目录备份数据、停止泊岸，再从本目录启动 ' +
+              appVersion +
+              '。没有切换或更改原服务。',
+          )
+          console.error(
+            'خدمة أخرى قيد التشغيل. انسخ البيانات احتياطياً وأوقف النسخة السابقة ثم شغّل هذا الإصدار.',
+          )
+          process.exit(1)
+        }
         console.log('泊岸本地服务已在运行。 ' + url)
         open()
         process.exit(0)

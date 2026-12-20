@@ -4,7 +4,7 @@ import path from 'node:path'
 import { generateKeyPairSync, createPublicKey } from 'node:crypto'
 import { createServer } from 'node:http'
 import { compactDecrypt, CompactEncrypt } from 'jose'
-import { root, readConfig, directory } from './config.mjs'
+import { root, readConfig, directory, appVersion } from './config.mjs'
 import { makeService } from './service.mjs'
 import { openStore, strict } from './store.mjs'
 
@@ -86,8 +86,13 @@ export async function start({
     )
     if (req.method === 'OPTIONS') return end(204)
     if (req.method === 'GET' && req.url === '/key') return end(200, spki)
-    if (req.method === 'GET' && req.url === '/health')
+    if (req.method === 'GET' && req.url === '/health') {
+      if (!config.publicOrigin) {
+        res.setHeader('X-Marsa-Version', appVersion)
+        if (config.localExtension && !origin) res.setHeader('X-Marsa-Install', config.localExtension)
+      }
       return end(200, config.sandbox ? 'Marsa/2 sandbox' : 'Marsa/2')
+    }
     const ip = String(req.headers['x-real-ip'] || req.socket.remoteAddress).slice(0, 64)
     if (config.publicOrigin || callback) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000')
@@ -143,7 +148,7 @@ export async function start({
       }
     }
     if (req.method === 'GET') {
-      const name = req.url === '/' ? 'index.html' : req.url.slice(1).split('?')[0]
+      const name = req.url.slice(1).split('?')[0] || 'index.html'
       const type = mime[path.extname(name)]
       if (!type || !/^(?:examples\/)?[\w.-]+$/.test(name)) return end(404)
       const file = path.join(webRoot, name)

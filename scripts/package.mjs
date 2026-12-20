@@ -150,6 +150,7 @@ for (const file of [
   'src/finance.mjs',
   'src/advisor.mjs',
   'src/insight-rank.mjs',
+  'src/selection.mjs',
   'src/discussions.mjs',
   'scripts/ai-install.mjs',
   'scripts/verify-market.mjs',

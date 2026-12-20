@@ -3,22 +3,29 @@ import fs from 'node:fs'
 import { zipSync, unzipSync } from 'fflate'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 const root = 'Marsa-Source-' + JSON.parse(fs.readFileSync('package.json')).version
 const files = {}
+const tracked = new Set(execFileSync('git', ['ls-files', '-z']).toString().split('\0').filter(Boolean))
 function add(file) {
   const entry = fs.lstatSync(file)
   assert.ok(!entry.isSymbolicLink())
   if (entry.isDirectory()) {
     for (const name of fs.readdirSync(file)) add(file + '/' + name)
   } else {
+    if (!tracked.has(file)) return
     assert.ok(
-      !/(?:^|\/)(?:\.env.*|config\.local\.json|data|.*\.sqlite.*|.*\.pem|node_modules|\.git)$/.test(file),
+      !/(?:^|\/)(?:\.env.*|config\.local\.json|data|.*\.sqlite.*|.*\.(?:pem|key|pfx|p12|log)|client_secret.*|noon_credentials.*|node_modules|\.git)$/i.test(
+        file,
+      ),
     )
     files[root + '/' + file] = fs.readFileSync(file)
   }
 }
 for (const entry of [
   'deploy',
+  'dist',
+  'qa/selection-3.5.md',
   '.github',
   'CONTRIBUTING.md',
   'qa/cloud-tests.txt',
@@ -57,6 +64,11 @@ for (const entry of [
   'qa/package-tests.txt',
 ])
   add(entry)
+assert.equal(
+  Object.keys(files).length,
+  tracked.size,
+  'Review the archive allowlist for every newly tracked file',
+)
 const release = path.resolve(process.env.MARSA_RELEASE_DIR || 'release')
 fs.mkdirSync(release, { recursive: true })
 const target = path.join(release, root + '.zip')

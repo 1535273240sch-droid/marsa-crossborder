@@ -36,22 +36,15 @@ const relationships = (items) =>
 function sheet(rows, rtl) {
   const width = rows[0].length
   const range = 'A1:' + column(width - 1) + rows.length
+  const spans = rows.map((row) =>
+    row.map((v) => Array.from(String(v ?? '')).reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1.9 : 1), 0)),
+  )
+  const widths = rows[0].map((_, j) =>
+    Math.min(60, Math.max(14, Math.ceil(spans.reduce((m, row) => Math.max(m, row[j] || 0), 0)) + 5)),
+  )
   const cols = rows[0]
     .map((_, j) => {
-      const w = Math.max(
-        ...rows.map((row) =>
-          Array.from(String(row[j] ?? '')).reduce((s, c) => s + (c.charCodeAt(0) > 255 ? 1.9 : 1), 0),
-        ),
-      )
-      return (
-        '<col min="' +
-        (j + 1) +
-        '" max="' +
-        (j + 1) +
-        '" width="' +
-        Math.min(60, Math.max(14, Math.ceil(w) + 5)) +
-        '" customWidth="1"/>'
-      )
+      return '<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + widths[j] + '" customWidth="1"/>'
     })
     .join('')
   const values = rows
@@ -60,7 +53,11 @@ function sheet(rows, rtl) {
         '<row r="' +
         (i + 1) +
         '" ht="' +
-        (i ? 24 : 32) +
+        Math.min(
+          300,
+          (i ? 24 : 32) +
+            18 * (spans[i].reduce((m, w, j) => Math.max(m, Math.ceil(w / ((widths[j] || 60) - 3))), 1) - 1),
+        ) +
         '" customHeight="1">' +
         row
           .map((v, j) => {
@@ -122,7 +119,7 @@ export function marketBook(tabs, rtl = false) {
               (n === 2 ? 1 : 0) +
               '" fillId="' +
               n +
-              '" borderId="0" applyFill="1" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>',
+              '" borderId="0" applyFill="1" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>',
           )
           .join('') +
         '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',

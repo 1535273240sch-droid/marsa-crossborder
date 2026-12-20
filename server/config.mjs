@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 export const root = fileURLToPath(new URL('../', import.meta.url))
+export const appVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version
 export const directory = process.env.MARSA_DATA || path.join(root, 'data')
 // Chromium derives the public ID of an unpacked extension from its absolute path.
 // Only this install's dist/ can share the standalone loopback workspace.
@@ -85,6 +86,7 @@ export function readConfig(
 }
 export function capabilities(cfg) {
   return {
+    version: appVersion,
     warehouse: !!cfg.warehouse,
     hot: !!cfg.hot,
     supply: !!cfg.supply,

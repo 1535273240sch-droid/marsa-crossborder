@@ -47,6 +47,7 @@ try {
     'src/advisor.mjs',
     'src/discussions.mjs',
     'src/insight-rank.mjs',
+    'src/selection.mjs',
     'package.json',
     'package-lock.json',
     'scripts/lifecycle.mjs',
@@ -59,6 +60,8 @@ try {
     'docs/部署与验收3.4.md',
     'docs/releases/v3.4.0.md',
     'docs/releases/v3.4.1.md',
+    'docs/releases/v3.5.0.md',
+    'docs/选品交付与验收3.5.md',
   ])
     add(file)
   add(web, 'web-template')

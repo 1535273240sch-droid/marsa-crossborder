@@ -11,16 +11,31 @@ import { summarizeDiscussions, shiftDay } from '../src/discussions.mjs'
 import { discussionBatch, examples, discussionSummary } from './discussion-source.mjs'
 import { z } from 'zod'
 import { now, hash, strict, fail } from './store.mjs'
-import { analyzeInsights, insightCategories } from '../src/insight-rank.mjs'
+import { analyzeInsights, discussionProduct, insightCategories } from '../src/insight-rank.mjs'
 import { parseInsightTable } from './insight-sources.mjs'
 import { permissions, pullSource } from './market-live.mjs'
 import { marketNoon } from './insight-noon.mjs'
 import { desktopAuth } from './market-oauth.mjs'
+import {
+  buildSelection,
+  plansOf,
+  revisions,
+  updateSelection,
+  addQuotes,
+  selectionBrief,
+  quoteHistory,
+} from './selection.mjs'
 
 const filtersSchema = z
   .object({
     days: z.number().int().min(1).max(365).default(30),
     category: z.enum(['all', ...insightCategories]).default('all'),
+    categories: z
+      .array(z.enum(insightCategories))
+      .min(1)
+      .max(insightCategories.length)
+      .refine((v) => new Set(v).size === v.length)
+      .optional(),
     perCategory: z.number().int().min(1).max(20).default(5),
     query: z.string().trim().max(160).default(''),
     white: z.boolean().default(false),
@@ -29,6 +44,7 @@ const filtersSchema = z
     minMargin: z.number().min(-10000).max(100).nullable().default(null),
   })
   .strict()
+  .refine((f) => !f.categories || f.category === 'all')
 const event = 'insightSchedule'
 const marketTime = (country, ms) => new Date(ms + (country === 'SA' ? 3 : 4) * 3600000).toISOString()
 const digest = (x) => hash(JSON.stringify(x))
@@ -127,6 +143,28 @@ function summary(result, lang) {
   )
 }
 export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock = Date.now } = {}) {
+  // Short-lived read projections. The local write counter and SQLite's external
+  // version both participate. Never reuse a board for validation or dispatch.
+  const boards = new Map()
+  let bytes = 0
+  const revision = () =>
+    s.first('SELECT total_changes() AS n').n + ':' + s.first('PRAGMA data_version').data_version
+  const forget = (key) => {
+    if (boards.has(key)) {
+      bytes -= boards.get(key).size
+      boards.delete(key)
+    }
+  }
+  const remember = (key, value, at, until, stamp) => {
+    if (until <= at || stamp !== revision()) return
+    const json = JSON.stringify(value)
+    const size = 2 * json.length + 512
+    if (size > 2 * 1024 * 1024) return
+    forget(key)
+    while (boards.size >= 24 || bytes + size > 12 * 1024 * 1024) forget(boards.keys().next().value)
+    boards.set(key, { json, at, until, stamp, size })
+    bytes += size
+  }
   const oauth = desktopAuth(cfg),
     noon = marketNoon(s, cfg)
   const readOpen = makeOpenReader({ fetchImpl: cfg.openFetch })
@@ -148,6 +186,9 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
     const options = filtersSchema.safeParse(d.filters ?? {})
     strict(options.success)
     const filters = options.data
+    const inScope = (item) =>
+      (!filters.categories || filters.categories.includes(item.category)) &&
+      (filters.category === 'all' || filters.category === item.category)
     const at = clock(),
       day = marketTime(country, at).slice(0, 10)
     const scope = country + (demo ? '-demo' : '-real'),
@@ -255,23 +296,25 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
       ...(canOpen ? { publicSources: true } : {}),
     })
     const snapshot = () => s.byRef(owner, 'insightOpen', scope)
-    const openSources = regionSources(country)
-    const refreshOpen = async (pick) => {
+    const openSources = regionSources(country, true)
+    const refreshOpen = async (pick, expanded = false) => {
       strict(canOpen, 'notConfigured')
+      strict(typeof expanded === 'boolean')
+      const channels = regionSources(country, expanded)
       const keys =
         pick === 'all'
-          ? openSources.filter((k) => k !== 'trends' || capabilities().google)
+          ? channels.filter((k) => k !== 'trends' || capabilities().google)
           : pick === 'daily'
-            ? openSources.slice(1)
+            ? channels.slice(1)
             : [pick]
       strict(
-        keys.every((k) => openSources.includes(k) && (k !== 'trends' || capabilities().google)),
+        keys.every((k) => channels.includes(k) && (k !== 'trends' || capabilities().google)),
         'notConfigured',
       )
       strict(!refreshing.has(scopeKey), 'locked')
       refreshing.add(scopeKey)
       try {
-        const replies = await Promise.all(keys.map((k) => readOpen(country, k, at)))
+        const replies = await Promise.all(keys.map((k) => readOpen(country, k, at, expanded)))
         validate()
         strict(day === marketTime(country, clock()).slice(0, 10), 'insightDate')
         s.transaction(() => {
@@ -279,7 +322,7 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
           const parts = Object.fromEntries(
             Object.entries(old?.parts || {}).filter(
               ([k, v]) =>
-                openSources.includes(k) &&
+                (pick === 'all' || pick === 'daily' ? channels : openSources).includes(k) &&
                 v.policy === 'published-this-year-v1' &&
                 marketTime(country, Date.parse(v.at)).slice(0, 4) === day.slice(0, 4),
             ),
@@ -349,6 +392,9 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
         )
         strict(d.publicRefresh === undefined || typeof d.publicRefresh === 'boolean')
         strict(!d.publicRefresh || canOpen, 'notConfigured')
+        strict(
+          d.expanded === undefined || (typeof d.expanded === 'boolean' && (!d.expanded || d.publicRefresh)),
+        )
         strict(d.socialRefresh === undefined || typeof d.socialRefresh === 'boolean')
         strict(!d.socialRefresh || (!demo && capabilities().social), 'notConfigured')
         strict(
@@ -371,6 +417,7 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
             hour: d.hour,
             refresh: d.refresh === true,
             publicRefresh: d.publicRefresh === true,
+            expanded: d.expanded === true,
             socialRefresh: d.socialRefresh === true,
             provider,
             lang,
@@ -405,7 +452,7 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
       extra.focus = focus
     } else if (op === 'publicRead') {
       strict(d.confirm === true && (d.source === 'all' || openSources.includes(d.source)), 'forbidden')
-      await refreshOpen(d.source)
+      await refreshOpen(d.source, d.expanded)
     } else if (op === 'publicClear') {
       strict(!demo && d.confirm === true && !refreshing.has(scopeKey), 'forbidden')
       const prior = snapshot()
@@ -475,9 +522,9 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
         for (const entry of s.list(owner, mail))
           if (!entry.read) s.save(owner, mail, { ...entry, read: true })
       })
-    } else strict(['read', 'analyze', 'push'].includes(op))
+    } else strict(['read', 'analyze', 'push', 'planSave', 'planRemove', 'addQuotes'].includes(op))
     if (scheduled?.publicRefresh) {
-      await refreshOpen(scheduled.refresh ? 'all' : 'daily')
+      await refreshOpen(scheduled.refresh ? 'all' : 'daily', scheduled.expanded)
       strict(extra.publicRead.ok > 0, 'insightNetwork')
     }
     if (scheduled?.socialRefresh) {
@@ -500,16 +547,29 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
       ])
       s.transaction(() => data.forEach(saveBatch))
     }
+    const cacheKey =
+      ['read', 'import', 'publicRead'].includes(op) && !scheduled && !s.db.isTransaction
+        ? digest([owner, scope, lang, day, filters])
+        : null
+    const stamp = cacheKey && revision()
+    if (cacheKey && op === 'read') {
+      const prior = boards.get(cacheKey)
+      if (prior && prior.stamp === stamp && prior.at <= at && at < prior.until) {
+        return { ...JSON.parse(prior.json), models: ai.options(owner), sources: capabilities() }
+      }
+      forget(cacheKey)
+    }
     const raw = s.list(owner, batch).sort((a, b) => b.at.localeCompare(a.at))
     const batches = raw.map(({ rows, ...b }) => b)
     const discussions = summarizeDiscussions(
       raw.filter((b) => b.active && b.social),
       day,
     )
+    discussions.items = discussions.items.filter(inScope)
     const rows = raw.flatMap((b) =>
       b.active && !b.social ? b.rows.map((r) => ({ ...r, batchId: b.id })) : [],
     )
-    const products = s.list(owner, 'product')
+    const products = rows.length ? s.list(owner, 'product') : []
     const result = analyzeInsights(rows, products, {
       ...filters,
       at: clock(),
@@ -533,22 +593,49 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
         openData[key] = { ...part, outdated: day !== marketTime(country, Date.parse(part.at)).slice(0, 10) }
       }
     }
-    const openGroups = publicRows(openData, result.topics)
-    const listings = uniqueListings(openData)
+    const openGroups = publicRows(openData, result.topics).filter(inScope)
     const history = (currentOpen?.year === day.slice(0, 4) ? currentOpen.history || [] : []).filter(
       (h) => h.day >= shiftDay(day, -13) && h.day < day,
     )
+    const listings = quoteHistory(uniqueListings(openData), history)
     for (const row of openGroups) {
       const recent = history.findLast((h) => h.topics.some((t) => t[0] === row.label))
       if (recent) row.previous = { day: recent.day, low: recent.topics.find((t) => t[0] === row.label)[1] }
     }
     const openNote = publicSummary(openData, openGroups, lang)
+    const inputs = {
+      scope,
+      day,
+      country,
+      demo,
+      filters,
+      openGroups,
+      listings,
+      topics: result.topics,
+      discussions,
+      products,
+    }
+    let plans = plansOf(s, owner, scope)
+    let selection = buildSelection({ ...inputs, plans })
+    if (op === 'planSave' || op === 'planRemove' || op === 'addQuotes') {
+      validate()
+      strict(!refreshing.has(scopeKey) && !pending.has(scopeKey), 'locked')
+      s.transaction(() => {
+        if (op === 'addQuotes') extra.addedQuotes = addQuotes(s, owner, scope, selection, d, plans, at)
+        else updateSelection(s, owner, scope, selection, d, plans, at)
+      })
+      plans = plansOf(s, owner, scope)
+      selection = buildSelection({ ...inputs, plans })
+    }
+    const brief = selectionBrief(selection, filters.perCategory)
     const fingerprint = digest([
       day,
       lang,
       filters,
       result,
-      Object.values(openData).map(({ cached, at, ...x }) => x),
+      brief,
+      // Retrieval time and the moving upper date bound do not constitute new demand.
+      Object.values(openData).map(({ cached, at, sourceQuery, batchId, ...x }) => x),
     ])
     const old = s.byRef(owner, analysis, scope)
     let report = old?.fingerprint === fingerprint ? old.report : undefined
@@ -561,10 +648,35 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
         strict(!pending.has(scopeKey), 'aBusy')
         pending.add(scopeKey)
         try {
+          const selectText = !brief.items.length
+            ? ''
+            : lang === 'ar'
+              ? '\nمراجعة العينات ' +
+                (brief.counts.trial || 0) +
+                '، استكمال التكلفة ' +
+                (brief.counts.cost || 0) +
+                '، مقارنة الأسعار فقط ' +
+                (brief.counts.quote || 0) +
+                '، مخاطر ' +
+                (brief.counts.risk || 0) +
+                '.'
+              : '\n可核对样品 ' +
+                (brief.counts.trial || 0) +
+                ' 项，待补成本 ' +
+                (brief.counts.cost || 0) +
+                ' 项，仅供比价 ' +
+                (brief.counts.quote || 0) +
+                ' 项，需排查风险 ' +
+                (brief.counts.risk || 0) +
+                ' 项。'
           report = {
             at: now(),
             engine: 'rules',
-            summary: summary(result, lang) + discussionSummary(discussions, lang) + openNote,
+            summary:
+              (result.topics.length || !brief.items.length ? summary(result, lang) : '') +
+              discussionSummary(discussions, lang) +
+              openNote +
+              selectText,
           }
           if (provider !== 'rules') {
             const model = ai.options(owner).find((m) => m.id === provider)
@@ -661,8 +773,32 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
                     pains: g.pains,
                     verdict: g.verdict,
                   }))
+              // Only aggregate decisions and catalog labels are added to model input. No notes, costs or URLs.
+              const decisions = brief.items
+                .flatMap((item) => {
+                  const known = discussionProduct(item.label)
+                  return known
+                    ? [
+                        {
+                          product: lang === 'ar' ? known.ar : known.label,
+                          action: item.decision,
+                          reasons: item.reasons,
+                          orders: item.orders,
+                          inquiries: item.publicBuy,
+                        },
+                      ]
+                    : []
+                })
+                .slice(0, 6)
+              if (decisions.length) input[lang === 'ar' ? 'shortlist' : '选品核对清单'] = decisions
               const r = await ai.ask(owner, provider, consent, system, input, ['finding', 'check'])
               const answer = [r.value.finding, r.value.check].join('\n')
+              strict(
+                !/(?:立刻|马上|立即|直接|保证|建议|可以|可)(?:批量)?(?:下单|囤货|进货|备货|采购|爆单)|保证[\s\S]{0,5}(?:盈利|爆款)|اشتر(?:ي)? الآن|ربح مضمون/.test(
+                  answer,
+                ),
+                'badResponse',
+              )
               strict(
                 !r.short && answer.length <= 700 && !/https?:|[<>{}]|\d{2,}|[\u202a-\u202e]/i.test(answer),
                 'badResponse',
@@ -682,11 +818,13 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
           }
           validate()
           strict(
-            digest(products.map((p) => [p.id, p.updated])) ===
-              digest(s.list(owner, 'product').map((p) => [p.id, p.updated])),
+            !rows.length ||
+              digest(products.map((p) => [p.id, p.updated])) ===
+                digest(s.list(owner, 'product').map((p) => [p.id, p.updated])),
             'locked',
           )
           strict((snapshot()?.updated || null) === openRevision, 'locked')
+          strict(digest(revisions(plansOf(s, owner, scope))) === digest(revisions(plans)), 'locked')
           strict(
             day === marketTime(country, clock()).slice(0, 10) &&
               digest(batches) ===
@@ -713,6 +851,7 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
                   read: false,
                   scheduled: !!scheduled,
                   groups: result.groups,
+                  selection: brief,
                   discussionItems: discussions.items.slice(0, 5),
                   watch: watch.slice(0, 5),
                   watchCount: watch.length,
@@ -732,19 +871,32 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
       }
     }
     if (scheduled) return { pushed: extra.pushed, warning: report?.warning }
-    return {
+    const projection = {
       ...result,
       openData,
       openGroups,
+      selection,
       listings,
       report,
       batches,
-      models: ai.options(owner),
-      sources: capabilities(),
       schedule: subscription(),
       inbox: s.list(owner, mail),
-      ...extra,
     }
+    if (cacheKey) {
+      let until = at + 15000
+      const expire = (time) => {
+        if (time > at && time < until) until = time
+      }
+      for (const p of products) {
+        const published = Date.parse(p.sourceTime)
+        expire(published)
+        expire(published + filters.days * 86400000 + 1)
+        if (p.expiresAt) expire(Date.parse(p.expiresAt))
+      }
+      for (const row of rows) if (row.observedAt) expire(Date.parse(row.observedAt))
+      remember(cacheKey, projection, at, until, stamp)
+    }
+    return { ...projection, models: ai.options(owner), sources: capabilities(), ...extra }
   }
   let polling = false
   async function poll() {
@@ -784,5 +936,14 @@ export function insightService(s, cfg, catalog, ai, { pull = pullSource, clock =
       polling = false
     }
   }
-  return { run, badge, poll, shutdown: oauth.shutdown }
+  return {
+    run,
+    badge,
+    poll,
+    shutdown: () => {
+      boards.clear()
+      bytes = 0
+      return oauth.shutdown()
+    },
+  }
 }

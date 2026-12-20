@@ -97,7 +97,7 @@ const groups = [
 const pages = groups.flatMap((g) => g.slice(1).map((i) => i[0]))
 function hashPage() {
   const p = location.hash.slice(1)
-  return pages.includes(p) ? p : 'hot'
+  return pages.includes(p) ? p : personal ? 'insights' : 'hot'
 }
 function Login({ reload }) {
   const { lang, t, run } = useApp()
@@ -400,7 +400,7 @@ function Shell({ page, payload, logout }) {
   )
 }
 const taskView = (p) => (['studio', 'shipping'].includes(p) ? p : '')
-const needsProducts = (p) => !popup && ['cost', 'team', 'stores', 'noon', 'advisor', 'insights'].includes(p)
+const needsProducts = (p) => !popup && ['cost', 'team', 'stores', 'noon', 'advisor'].includes(p)
 function App() {
   const [state, setState] = useState(null)
   const [loading, setLoading] = useState(true),
@@ -444,6 +444,8 @@ function App() {
       })
       if (seq === latest.current) {
         if (!data.catalog) throw Object.assign(Error('offline'), { code: 'offline' })
+        if (personal && data.cfg?.version !== __MARSA_VERSION__)
+          throw Object.assign(Error('versionMismatch'), { code: 'versionMismatch' })
         if (cached?.owner === data.user.id && cached.revision === data.catalog.revision)
           data.products = cached.items
         else productsRef.current = null
@@ -651,7 +653,7 @@ function App() {
       ) : offline ? (
         <div className="splash stack">
           <Notice error>{t(offline)}</Notice>
-          <p>{t('networkHelp')}</p>
+          {offline !== 'versionMismatch' && <p>{t('networkHelp')}</p>}
           {offline === 'changedKey' && (
             <Button
               onClick={async () => {

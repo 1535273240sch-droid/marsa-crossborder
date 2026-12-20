@@ -24,6 +24,7 @@ import { createJobs } from './jobs.mjs'
 import { hash, strict, fail, now } from './store.mjs'
 import { calculate, currencies, categories, starting, numberOrNull, csv } from '../src/domain.mjs'
 import { capabilities } from './config.mjs'
+import { sheetWrites } from './sheet-writes.mjs'
 const settings = z.object({
   lang: z.enum(['zh', 'ar']),
   categories: z.array(z.enum(categories)).max(categories.length),
@@ -95,6 +96,7 @@ function matches(obj, query) {
   )
 }
 export function makeService(s, config) {
+  const costWrites = sheetWrites(s)
   if (config.noonOAuth) config = { ...config, noonAccounts: [...(config.noonAccounts || [])] }
   const catalog = makeCatalog(s, config),
     shipping = makeShipping(s, config),
@@ -392,18 +394,35 @@ export function makeService(s, config) {
           obj.rateSource = 'manual'
           obj.rateTime = timestamp(obj.rateTime) || now()
         }
-        const product = data.productId ? s.get(owner, 'product', data.productId) : null
-        const entry = s.save(owner, 'sheet', {
-          ...obj,
-          id: id || undefined,
-          result,
-          productId: product?.id,
-          priceSource: product?.source || 'manual',
-          priceTime: product?.sourceTime || now(),
-          sample: !!product?.sample,
+        const productId = data.productId
+        if (productId) s.get(owner, 'product', productId)
+        return costWrites.save(() => {
+          // A session may be revoked or its input records removed while a write is queued.
+          strict(s.authenticate(token) === owner, 'unauthorized')
+          if (id) s.get(owner, 'sheet', id)
+          if (obj.rateSource === 'provider') {
+            const q = s.byRef(owner, 'quote', obj.from + obj.to)
+            strict(
+              q &&
+                Number(q.rate) === Number(obj.rate) &&
+                q.rateTime === obj.rateTime &&
+                q.provider === obj.provider,
+              'staleRate',
+            )
+          }
+          const product = productId ? s.get(owner, 'product', productId) : null
+          const entry = s.save(owner, 'sheet', {
+            ...obj,
+            id: id || undefined,
+            result,
+            productId: product?.id,
+            priceSource: product?.source || 'manual',
+            priceTime: product?.sourceTime || now(),
+            sample: !!product?.sample,
+          })
+          s.audit(owner, entry.id, 'sheetSaved')
+          return entry
         })
-        s.audit(owner, entry.id, 'sheetSaved')
-        return entry
       }
       case 'quote': {
         const { from, to } = data
@@ -527,6 +546,7 @@ export function makeService(s, config) {
         access.sweep?.(),
       ]),
     shutdown() {
+      costWrites.close()
       jobs.shutdown()
       reads.clear()
       access.shutdown?.()

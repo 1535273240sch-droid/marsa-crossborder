@@ -1,7 +1,7 @@
 {
   "name": "marsa-local",
   "private": true,
-  "version": "3.4.1",
+  "version": "3.5.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -22,7 +22,11 @@
     "e2e:meta": "node --no-warnings tests/meta-browser.mjs",
     "verify:market": "node --use-env-proxy --no-warnings scripts/verify-market.mjs",
     "test:insights-live": "node --use-env-proxy --no-warnings tests/insights-live.mjs",
-    "pack": "node scripts/package.mjs",
+    "test:selection": "node --no-warnings --test --test-concurrency=1 tests/selection.test.mjs tests/market-340.test.mjs tests/discussions.test.mjs tests/public-market.test.mjs tests/insights.test.mjs tests/insight-rank.test.mjs",
+    "e2e:selection": "node --no-warnings tests/selection-browser.mjs",
+    "test:selection:performance": "node --no-warnings tests/selection-performance.mjs",
+    "test:selection:live": "node --use-env-proxy --no-warnings tests/selection-browser.mjs --public-only",
+    "pack": "node scripts/package.mjs --personal",
     "pack:cloud": "node scripts/cloud-release.mjs",
     "ops": "node --no-warnings scripts/ops.mjs",
     "test:cloud": "node --no-warnings scripts/check-cloud.mjs",

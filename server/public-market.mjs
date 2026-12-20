@@ -10,6 +10,7 @@ const markets = {
     area: 'uae',
     nation: 'UAE',
     city: 'Dubai',
+    arabic: ['دبي', 'الإمارات'],
     domain: 'amblytrading.ae',
     currency: 'AED',
     shop: 'Ambly Trading',
@@ -19,14 +20,26 @@ const markets = {
     area: 'saudiarabia',
     nation: 'Saudi Arabia',
     city: 'Riyadh',
+    arabic: ['الرياض', 'السعودية'],
     domain: 'ublue.sa',
     currency: 'SAR',
     shop: 'UBlue',
   },
 }
-export const openSources = ['trends', 'posts', 'forum', 'offers', 'as2']
-export const regionSources = (country) => openSources.filter((k) => k !== 'as2' || country === 'AE')
-const catalogs = ['offers', 'as2']
+// Additional sources require a new one-click selection or an explicit subscription.
+// A previously saved daily report must not silently start contacting new hosts.
+const additions = {
+  adwa: { country: 'SA', domain: 'adwatrading.sa', shop: 'Adwa Trading' },
+  kidilo: { country: 'AE', domain: 'kidilo.ae', shop: 'Kidilo' },
+}
+export const openSources = ['trends', 'posts', 'forum', 'offers', 'as2', ...Object.keys(additions)]
+export const regionSources = (country, expanded = false) =>
+  openSources.filter(
+    (k) =>
+      (k !== 'as2' || country === 'AE') &&
+      (!additions[k] || (expanded && additions[k].country === country)),
+  )
+const catalogs = ['offers', 'as2', ...Object.keys(additions)]
 const localDay = (country, ms) =>
   new Date(ms + (country === 'SA' ? 3 : 4) * 3600000).toISOString().slice(0, 10)
 const maxBytes = 2 * 1024 * 1024
@@ -36,7 +49,7 @@ async function json(url, fetchImpl) {
     const r = await fetchImpl(url, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'MarsaMarket/3.4.1 (public catalog integration)',
+        'User-Agent': 'MarsaMarket/3.5.0 (public catalog integration)',
       },
       credentials: 'omit',
       redirect: 'error',
@@ -83,6 +96,9 @@ function plain(s) {
     .trim()
 }
 function listedProduct(title, region) {
+  // A travel system includes a car seat. Do not blend its price into the single-stroller range.
+  if (region.domain === 'kidilo.ae' && /\btravel system\b/i.test(title))
+    return { label: '婴儿出行套装', ar: 'نظام سفر للأطفال', category: 'baby' }
   // Merchant-specific product names. A camera hot shoe is not footwear.
   const specialized = [
     [/\b(?:cinema camera|mirrorless camera|digital camera|camera body)\b/i, '相机', 'كاميرا رقمية'],
@@ -117,6 +133,7 @@ function offers(data, region, window) {
   for (const [index, row] of data.entries()) {
     if (
       typeof row?.name !== 'string' ||
+      row.is_password_protected ||
       typeof row.permalink !== 'string' ||
       row.name.length > 350 ||
       row.permalink.length > 700 ||
@@ -128,6 +145,7 @@ function offers(data, region, window) {
       if (
         !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(stamp) ||
         !Number.isFinite(Date.parse(stamp + 'Z')) ||
+        new Date(stamp + 'Z').toISOString().slice(0, 19) !== stamp ||
         stamp < window.first ||
         stamp > window.until
       )
@@ -143,6 +161,7 @@ function offers(data, region, window) {
       href.password ||
       href.search ||
       href.hash ||
+      /%(?:00|0a|0d|2f|5c)/i.test(href.pathname) ||
       !(region.domain === 'as2.ae'
         ? /^\/[a-z0-9][a-z0-9-]{2,220}\/?$/i.test(href.pathname)
         : /^\/product\/[^/]+\/?$/u.test(href.pathname)) ||
@@ -162,6 +181,7 @@ function offers(data, region, window) {
       url: href.href,
       price,
       available: row.is_in_stock,
+      ...(row.date_created ? { published: row.date_created } : {}),
       ...listedProduct(title, region),
     })
   }
@@ -177,10 +197,10 @@ function offers(data, region, window) {
     accepted: items.length,
   }
 }
-function discussions(data, key, region, country, at, focus, missing = []) {
+function discussions(data, key, region, country, at, focus, missing = [], tags = []) {
   const mastodon = key === 'posts'
   const lines = mastodon ? data : data?.hits
-  strict(Array.isArray(lines) && lines.length <= (mastodon ? 80 : 100), 'badResponse')
+  strict(Array.isArray(lines) && lines.length <= (mastodon ? 160 : 100), 'badResponse')
   const day = localDay(country, at),
     start = collectionWindow(country, at).start,
     unique = new Map(),
@@ -212,7 +232,7 @@ function discussions(data, key, region, country, at, focus, missing = []) {
         x.spoiler_text ||
         x.account?.bot ||
         !Array.isArray(x.tags) ||
-        !x.tags.some((t) => [region.tag, region.area].includes(String(t?.name).toLowerCase())))
+        !x.tags.some((t) => tags.includes(String(t?.name).toLowerCase())))
     ) {
       skip('restricted')
       continue
@@ -284,6 +304,7 @@ function discussions(data, key, region, country, at, focus, missing = []) {
   return {
     name: mastodon ? 'Mastodon' : 'Hacker News',
     city: region.city + ' / ' + (mastodon ? region.area : region.nation),
+    ...(mastodon ? { tags } : {}),
     rejected,
     missing,
     link: mastodon
@@ -309,7 +330,7 @@ export function collectionWindow(country, at) {
   const since = Date.parse(start + 'T00:00:00Z') - offset
   return { first, since, start, until }
 }
-async function sample(country, key, at, fetchImpl) {
+async function sample(country, key, at, fetchImpl, expanded) {
   const window = collectionWindow(country, at)
   const byDate =
     '&numericFilters=' +
@@ -349,7 +370,8 @@ async function sample(country, key, at, fetchImpl) {
     }
   }
   if (catalogs.includes(key)) {
-    const store = key === 'as2' ? { ...region, domain: 'as2.ae', shop: 'AS2' } : region
+    const store =
+      key === 'as2' ? { ...region, domain: 'as2.ae', shop: 'AS2' } : { ...region, ...additions[key] }
     // WooCommerce's public Store API uses the merchant's local publication date.
     const params = new URLSearchParams({
       per_page: '30',
@@ -364,12 +386,14 @@ async function sample(country, key, at, fetchImpl) {
     return { ...offers(rows, store, window), sourceQuery: url }
   }
   const social = key === 'posts'
-  const places = social ? [region.tag, region.area] : [region.city, region.nation]
+  const places = social
+    ? [region.tag, region.area, ...(expanded ? region.arabic : [])]
+    : [region.city, region.nation]
   const pages = await Promise.allSettled(
     places.map(async (place) => {
       const url = social
         ? 'https://mastodon.social/api/v1/timelines/tag/' +
-          place +
+          encodeURIComponent(place) +
           '?limit=40&since_id=' +
           String(BigInt(window.since) * 65536n - 1n)
         : 'https://hn.algolia.com/api/v1/search_by_date?query=' +
@@ -392,18 +416,19 @@ async function sample(country, key, at, fetchImpl) {
     at,
     null,
     places.filter((_, i) => pages[i].status === 'rejected'),
+    places,
   )
 }
 export function makeOpenReader({ fetchImpl = fetch } = {}) {
   // Bounded to two markets, fixed providers and four fixed global searches. Only public, sanitised results are cached.
   const cache = new Map()
-  return async (country, key, at) => {
+  return async (country, key, at, expanded = false) => {
     strict(
       ['SA', 'AE'].includes(country) &&
-        (regionSources(country).includes(key) || Object.hasOwn(publicFocus, key)),
+        (regionSources(country, expanded).includes(key) || Object.hasOwn(publicFocus, key)),
       'notConfigured',
     )
-    const id = country + key
+    const id = country + key + (key === 'posts' && expanded ? '-ar' : '')
     const prior = cache.get(id)
     if (
       prior &&
@@ -413,7 +438,7 @@ export function makeOpenReader({ fetchImpl = fetch } = {}) {
     )
       return { ...(await prior.promise), cached: true }
     const entry = { at, until: at + 600000 }
-    entry.promise = sample(country, key, at, fetchImpl)
+    entry.promise = sample(country, key, at, fetchImpl, expanded)
       .then((value) => ({
         ...value,
         policy: 'published-this-year-v1',
@@ -473,7 +498,14 @@ export function selectionHistory(history = [], day, parts, country) {
     ...history.filter(
       (h) => h.day.slice(0, 4) === day.slice(0, 4) && h.day < day && h.day >= shiftDay(day, -13),
     ),
-    { day, topics },
+    {
+      day,
+      topics,
+      // Compare the exact same product URL, never two different variants in the same group.
+      quotes: uniqueListings(current)
+        .filter((x) => x.available && x.price > 0)
+        .map((x) => [hash(x.url.replace(/\/$/, '')), x.price]),
+    },
   ].slice(-14)
 }
 // Distinct public observations never become NOON traffic, verified local residents, or sales.
@@ -538,6 +570,11 @@ export function publicRows(snapshot, topics) {
       )
       const low = prices.length ? Math.min(...prices) : null,
         high = prices.length ? Math.max(...prices) : null
+      prices.sort((a, b) => a - b)
+      const mid = Math.floor(prices.length / 2)
+      const median = prices.length
+        ? Math.round(((prices[mid] + prices[prices.length - 1 - mid]) / 2) * 1000) / 1000
+        : null
       const action =
         g.complaint >= 3 && g.complaint / g.mentions >= 0.4
           ? 'risk'
@@ -551,7 +588,7 @@ export function publicRows(snapshot, topics) {
                 ? 'unpriced'
                 : 'price'
               : 'observe'
-      return { ...g, low, high, action, noon: !!topic }
+      return { ...g, low, high, median, action, noon: !!topic }
     })
     .sort(
       (a, b) =>
@@ -566,7 +603,7 @@ export function publicRows(snapshot, topics) {
 export function publicSummary(snapshot, groups, lang) {
   const ok = Object.values(snapshot).filter((x) => !x.error && !x.outdated && x.scope !== 'global')
   if (!ok.length) return ''
-  const posts = ok.filter((x) => ['posts', 'forum'].includes(x.key)).reduce((a, x) => a + x.accepted, 0)
+  const posts = groups.reduce((total, g) => total + g.mentions, 0)
   const price = groups.filter((g) => g.low != null).length
   const errors = Object.values(snapshot).filter((x) => x.error).length
   return lang === 'ar'
